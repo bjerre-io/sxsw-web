@@ -2,7 +2,7 @@
 import { expect, signIn, test } from './helpers.js';
 
 test('signed out: every page goes to sign-in and back to where it was', async ({ page, request }) => {
-	await signIn(page, 'Ann Example', '/?year=2027&mode=films');
+	await signIn(page, 'Ann', '/?year=2027&mode=films');
 	await expect(page).toHaveURL('/?year=2027&mode=films');
 	await expect(page.getByRole('heading', { name: 'SXSW' })).toBeVisible();
 
@@ -14,7 +14,7 @@ test('signed out: every page goes to sign-in and back to where it was', async ({
 });
 
 test('outside the group: not allowed, and no session', async ({ page }) => {
-	await signIn(page, 'Olga Example');
+	await signIn(page, 'Olga');
 	await expect(page.getByRole('heading', { name: 'Not allowed' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Sign in again' })).toBeVisible();
 	expect((await page.context().cookies()).filter((c) => c.name.startsWith('sxsw_session'))).toEqual([]);
@@ -23,13 +23,13 @@ test('outside the group: not allowed, and no session', async ({ page }) => {
 test('sign-in never leads to another site', async ({ page }) => {
 	for (const next of ['//evil.example', 'https://evil.example', '/\\evil.example']) {
 		await page.context().clearCookies();
-		await signIn(page, 'Ben Example', '/auth/login?next=' + encodeURIComponent(next));
+		await signIn(page, 'Ben', '/auth/login?next=' + encodeURIComponent(next));
 		await expect(page).toHaveURL('/');
 	}
 });
 
 test('tokens that run out are renewed, side by side too', async ({ page }) => {
-	await signIn(page, 'Kim Example');
+	await signIn(page, 'Kim');
 	await page.reload();
 	await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 	const codes = await page.evaluate(() =>

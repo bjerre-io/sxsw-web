@@ -13,6 +13,7 @@ test('sends JSON and reads JSON; 204 gives null', async () => {
 	expect(await call('POST', '/me/lists', { year: 2027 }, f)).toEqual({ id: 7 });
 	expect(f).toHaveBeenCalledWith('/api/v1/me/lists', {
 		method: 'POST',
+		keepalive: true,
 		headers: { 'content-type': 'application/json' },
 		body: '{"year":2027}'
 	});

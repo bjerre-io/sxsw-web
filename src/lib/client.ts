@@ -25,6 +25,7 @@ export async function call<T = void>(
 		try {
 			r = await fetcher('/api/v1' + path, {
 				method,
+				...(method === 'GET' ? {} : { keepalive: true }), // a save outlives the page
 				...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 			});
 		} catch {

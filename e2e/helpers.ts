@@ -2,12 +2,16 @@ import { expect, test as base, type Page } from '@playwright/test';
 
 const control = process.env.CONTROL!;
 
+/** This worker's number, which its people have after their name: tests running side by
+ * side don't see each other's lists and ratings. */
+const who = () => test.info().parallelIndex;
+
 /** Every test starts without lists and ratings, and without YouTube: its player and
  * pictures are answered here, so the tests need no network. */
 export const test = base.extend<{ fresh: void }>({
 	fresh: [
 		async ({ context }, use) => {
-			await fetch(control + '/reset', { method: 'POST' });
+			await fetch(`${control}/reset?who=${who()}`, { method: 'POST' });
 			await noYouTube(context);
 			await use();
 		},
@@ -25,11 +29,19 @@ export async function noYouTube(context: import('@playwright/test').BrowserConte
 	);
 }
 
+/** Adds a dream pop act to 2025, the year kept for this. */
 export const announce = (name: string) =>
 	fetch(`${control}/announce?name=${encodeURIComponent(name)}`, { method: 'POST' });
 
 /** Opens a page, signing in as the person on the stand-in's page. */
-export async function signIn(page: Page, person = 'Ann Example', path = '/') {
+export async function signIn(page: Page, person: 'Ann' | 'Ben' | 'Kim' | 'Olga' = 'Ann', path = '/') {
 	await page.goto(path);
-	await page.getByRole('link', { name: person }).click();
+	await page.getByRole('link', { name: `${person} ${who()}` }).click();
+	await page.waitForLoadState('networkidle');
+}
+
+/** Opens a page and waits until its scripts run. */
+export async function open(page: Page, path: string) {
+	await page.goto(path);
+	await page.waitForLoadState('networkidle');
 }

@@ -6,7 +6,8 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
 	testDir: 'e2e',
 	timeout: 30_000,
-	workers: 1, // one backend, reset before each test
+	fullyParallel: true,
+	workers: 4, // one backend; each worker has its own people (helpers.ts), at most 6
 	use: {
 		baseURL: process.env.BASE_URL,
 		viewport: { width: 390, height: 844 },
