@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Browser, type Page } from '@playwright/test';
 
 const control = process.env.CONTROL!;
 
@@ -60,6 +60,22 @@ export async function signIn(page: Page, person: 'Ann' | 'Ben' | 'Kim' | 'Olga' 
 export async function open(page: Page, path: string) {
 	await page.goto(path);
 	await page.waitForLoadState('networkidle');
+}
+
+/** Another person with a browser of their own, signed in. */
+export async function other(browser: Browser, person: 'Ben' | 'Kim', path = '/') {
+	const context = await browser.newContext();
+	await noYouTube(context);
+	const page = await context.newPage();
+	await signIn(page, person, path);
+	return page;
+}
+
+/** A crew "Us" of the page's person and Ben, without the pages for it. */
+export async function crew(page: Page, ben: Page) {
+	await api(page, 'POST', '/me/crew', { name: 'Us', as: 'Ann' });
+	const { token } = await api(page, 'POST', '/me/crew/invites');
+	await api(ben, 'POST', '/me/crew/join', { token, as: 'Ben' });
 }
 
 /** A call to the API from the page, as its person. */

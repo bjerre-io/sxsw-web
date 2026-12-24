@@ -8,6 +8,29 @@ export interface Rating {
 	triage: Triage;
 	stars: number | null;
 	note: string | null;
+	/** The crew may read the note. */
+	note_shared?: boolean;
+}
+
+/** A few people who rate together (/me/crew). */
+export interface Crew {
+	name: string;
+	members: { name: string; you: boolean }[];
+	/** Join links that can still be used. */
+	invites: number;
+}
+
+/** How the crew sees one item. Until the person has rated it themselves (for_you), they
+ * get only who has rated it: the server leaves everything else out. */
+export interface Look {
+	group: 'agreed' | 'close' | 'split' | 'waiting';
+	for_you: boolean;
+	result: Triage | null;
+	/** Must 2, maybe 1, skip 0. */
+	average: number | null;
+	stars: number | null;
+	ratings: { name: string; you: boolean; rated: boolean; triage: Triage | null; stars: number | null; note: string | null }[];
+	decision: { triage: Triage; note: string | null; by: string | null; changed: boolean } | null;
 }
 
 export interface Item {
@@ -19,6 +42,8 @@ export interface Item {
 	thumbnail: string | null;
 	rating: Rating | null;
 }
+
+export type Shared = Item & Look;
 
 export interface Filter {
 	genre?: string;
@@ -55,6 +80,10 @@ export interface List {
 	/** The item the person was on, and its place from 1; null before the first one. */
 	position: number | null;
 	index: number | null;
+	mine: boolean;
+	shared: boolean;
+	/** What the crew calls the owner of a shared list. */
+	by: string | null;
 }
 
 export interface FullList extends List {

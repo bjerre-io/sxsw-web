@@ -91,7 +91,7 @@ test('delete a list, after asking; its ratings stay', async ({ page }) => {
 	const id = await newList(page);
 	const { items } = await api(page, 'GET', `/me/lists/${id}`);
 	await api(page, 'PUT', `/me/ratings/artist/${items[0].id}`, { triage: 'must' });
-	await page.getByRole('button', { name: 'Rename or delete' }).click();
+	await page.getByRole('button', { name: 'Rename, share or delete' }).click();
 	await page.getByRole('button', { name: 'Delete list…' }).click();
 	await page.getByRole('button', { name: 'Keep' }).click();
 	expect((await api(page, 'GET', '/me/lists')).lists).toHaveLength(1);

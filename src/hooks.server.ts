@@ -6,6 +6,9 @@ import { NotAllowed, refresh } from '#lib/server/oidc.js';
 
 // Only sign-in itself works without signing in.
 const open = (p: string) => p.startsWith('/auth/');
+// A join link opens signed out too, to keep its token (after the #, which no server
+// sees) in the browser while the person signs in.
+const either = (p: string) => p === '/join';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.user = null;
@@ -28,14 +31,14 @@ export const handle: Handle = async ({ event, resolve }) => {
 				if (!path.startsWith('/api/')) clearSession(event.cookies, secure);
 			}
 		}
-		if (!s) {
+		if (!s && !either(path)) {
 			if (path.startsWith('/api/')) {
 				return Response.json({ error: 'invalid_token', error_description: 'Sign in again' }, { status: 401 });
 			}
 			throw redirect(303, '/auth/login?next=' + encodeURIComponent(path + event.url.search));
 		}
-		event.locals.user = s.user;
-		event.locals.token = s.access;
+		event.locals.user = s?.user ?? null;
+		event.locals.token = s?.access ?? null;
 	}
 
 	const res = await resolve(event);

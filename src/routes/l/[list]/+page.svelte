@@ -129,6 +129,7 @@
 		save({ name: n });
 	}
 	let deleting = $state(false);
+	const what = $derived(list.mine ? 'Rename, share or delete' : 'Rename');
 	async function deleteList() {
 		error = '';
 		await queue;
@@ -141,6 +142,8 @@
 		}
 		await goto('/', { replace: true });
 	}
+
+	const share = (shared: boolean) => ((renaming = false), save({ shared }, true));
 
 	const focus = (el: HTMLInputElement) => untrack(() => (el.focus(), el.select()));
 </script>
@@ -157,19 +160,30 @@
 			</form>
 		{:else}
 			<h1 class="grow">{name}</h1>
-			<button class="plain" aria-label="Rename or delete" title="Rename or delete" onclick={() => ((newName = name), (deleting = false), (renaming = true))}>✎</button>
+			<button class="plain" aria-label={what} title={what} onclick={() => ((newName = name), (deleting = false), (renaming = true))}>✎</button>
 		{/if}
 	</div>
 
-	{#if renaming}
+	{#if list.shared && !renaming}
+		<p class="muted small">{list.mine ? `Shared with ${data.crew?.name}` : `${list.by} shares this list with you`}: the same {mode.many} and order for everyone, your own place and ratings.</p>
+	{/if}
+
+	{#if renaming && list.mine}
 		{#if deleting}
 			<div class="note row" role="group" aria-label="Delete the list?">
-				<span class="grow"><strong>Delete this list?</strong> <span class="small muted">Your ratings stay.</span></span>
+				<span class="grow"><strong>Delete this list?</strong> <span class="small muted">{list.shared ? `It goes for ${data.crew?.name} too. ` : ''}Ratings stay.</span></span>
 				<button onclick={() => (deleting = false)}>Keep</button>
 				<button class="skip" onclick={deleteList}>Delete</button>
 			</div>
 		{:else}
-			<div class="row"><button class="skip" onclick={() => (deleting = true)}>Delete list…</button></div>
+			<div class="row tools">
+				{#if data.crew}
+					<button onclick={() => share(!list.shared)}>{list.shared ? 'Stop sharing' : `Share with ${data.crew.name}`}</button>
+				{:else}
+					<a class="button" href="/crew">Share…</a>
+				{/if}
+				<button class="skip" onclick={() => (deleting = true)}>Delete list…</button>
+			</div>
 		{/if}
 	{/if}
 
@@ -237,6 +251,7 @@
 
 <style>
 	h1 { overflow-wrap: anywhere; }
+	.tools { flex-wrap: wrap; }
 	.note { padding: 0.5rem 0.8rem; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); }
 	.note .grow { display: grid; }
 	.items li { border-bottom: 1px solid var(--line); border-top: 3px solid transparent; }

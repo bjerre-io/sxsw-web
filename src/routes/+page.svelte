@@ -57,6 +57,15 @@
 		<form method="POST" action="/auth/logout"><button class="plain small muted" title="Signed in as {data.user?.name}">Sign out</button></form>
 	</div>
 
+	<nav class="row together" aria-label="Together">
+		{#if data.crew}
+			<a class="button grow" href="/together?mode={c.mode}&year={c.year}">Together</a>
+			<a class="button" href="/crew">{data.crew.name}</a>
+		{:else}
+			<a class="button grow" href="/crew">Rate together with someone</a>
+		{/if}
+	</nav>
+
 	{#if last}
 		<a class="continue row" href="/l/{last.id}/{last.index ?? 1}">
 			<span class="grow">
@@ -131,7 +140,7 @@
 				{#each data.lists as l (l.id)}
 					<li>
 						<a class="row" href="/l/{l.id}">
-							<span class="grow name">{l.name}</span>
+							<span class="grow"><span class="name">{l.name}</span>{#if l.shared}<span class="muted small">{l.mine ? ' · shared' : ` · from ${l.by}`}</span>{/if}</span>
 							<span class="muted small">{l.rated} of {l.count} rated</span>
 						</a>
 					</li>
@@ -151,6 +160,7 @@
 	.continue { padding: 0.7rem 0.9rem; border-radius: var(--radius); background: var(--bg2); border: 1px solid var(--line); color: inherit; text-decoration: none; }
 	.continue strong { color: var(--accent); display: block; }
 	.continue .grow { display: grid; }
+	.together .button { overflow-wrap: anywhere; }
 	section { display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); }
 	.modes { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 	.modes a { flex: 1; min-height: var(--tap); display: grid; place-items: center; color: inherit; text-decoration: none; }

@@ -5,8 +5,9 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { call } from '#lib/client.js';
 	import { Saver } from '#lib/saver.js';
-	import { modeOf, TRIAGES, type Artist, type Film, type Rating, type Speaker, type Triage } from '#lib/types.js';
+	import { modeOf, TRIAGES, type Artist, type Film, type Look, type Rating, type Speaker, type Triage } from '#lib/types.js';
 	import Player from '#lib/components/Player.svelte';
+	import Opinions from '#lib/components/Opinions.svelte';
 	import Facts from '#lib/components/Facts.svelte';
 	import type { PageProps } from './$types';
 
@@ -60,6 +61,7 @@
 		note = items[index].rating?.note ?? '';
 		if (items[index + 1]) fetchCard(items[index + 1].id).catch(() => {});
 		place(items[index].id);
+		look(items[index].id);
 	}
 
 	// The list remembers the place; of quick moves only the last is sent.
@@ -76,6 +78,19 @@
 		})().finally(() => (placing = null));
 	}
 
+	// --- The crew: who else has rated this one, and once the person has, what. ---
+	let looks: Record<number, Look | null> = $state({});
+	const others = $derived(data.crew && data.crew.members.length > 1 ? (looks[item.id] ?? null) : null);
+	const turns = new Map<number, number>(); // one more with every change to the rating
+	const turn = (id: number) => turns.get(id) ?? 0;
+	async function look(id: number) {
+		if (!data.crew) return;
+		const asked = turn(id);
+		const { crew } = await call<{ crew: Look | null }>('GET', `/me/crew/ratings/${mode.kind}/${id}`).catch(() => ({ crew: null }));
+		// What was asked before a change is not true after it.
+		if (turn(id) === asked) looks[id] = crew;
+	}
+
 	// --- Rating ---
 	const savers = new Map<number, Saver>();
 	let error = $state('');
@@ -90,7 +105,13 @@
 			const path = `/me/ratings/${mode.kind}/${id}`;
 			s = new Saver(
 				ratings[id] ?? null,
-				(r) => (r ? call('PUT', path, r) : call('DELETE', path)),
+				async (r) => {
+					if (r) looks[id] = (await call<{ crew: Look | null }>('PUT', path, r)).crew;
+					else {
+						await call('DELETE', path);
+						looks[id] = null; // theirs is hidden again
+					}
+				},
 				(r, why) => {
 					ratings[id] = r;
 					if (item.id === id) note = r?.note ?? '';
@@ -100,16 +121,20 @@
 			savers.set(id, s);
 		}
 		ratings[id] = r;
-		s.set(r);
+		turns.set(id, turn(id) + 1);
+		s.set(r).then(() => {
+			if (!ratings[id]) look(id);
+		});
 	}
 
 	const PAUSE = 600;
+	const READ = 2500; // with somebody else's rating to look at
 	let advance = $state(true);
 	function triage(t: Triage) {
 		clearTimeout(timer);
-		rate({ stars: rating?.stars ?? null, note: rating?.note ?? null, triage: t });
+		rate({ stars: rating?.stars ?? null, note: rating?.note ?? null, note_shared: rating?.note_shared ?? false, triage: t });
 		// With the stars and the note open the person isn't done with this one.
-		if (advance && !open && index < items.length - 1) timer = setTimeout(() => go(index + 1), PAUSE);
+		if (advance && !open && index < items.length - 1) timer = setTimeout(() => go(index + 1), others?.ratings.some((o) => o.rated && !o.you) ? READ : PAUSE);
 	}
 	function setAdvance(on: boolean) {
 		advance = on;
@@ -258,9 +283,13 @@
 					<button onclick={clear} disabled={!rating}>Clear</button>
 				</div>
 				<textarea rows="2" maxlength="2000" placeholder="Note" aria-label="Note" disabled={!rating} bind:this={noteBox} bind:value={note} oninput={typed} onchange={flushNote}></textarea>
+				{#if data.crew}
+					<label class="row small"><input type="checkbox" disabled={!rating} checked={rating?.note_shared ?? false} onchange={(e) => rating && rate({ ...rating, note: note.trim() || null, note_shared: e.currentTarget.checked })} /> {data.crew.name} may read the note</label>
+				{/if}
 				<label class="row small"><input type="checkbox" checked={advance} onchange={(e) => setAdvance(e.currentTarget.checked)} /> Go to the next one after rating</label>
 			</div>
 		{/if}
+		{#if others}<Opinions look={others} />{/if}
 		<div class="bar" role="group" aria-label="Rating">
 			{#each TRIAGES as t (t.triage)}
 				<button class={['rate', t.triage]} aria-pressed={rating?.triage === t.triage} onclick={() => triage(t.triage)}>{t.label}</button>

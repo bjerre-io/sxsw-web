@@ -1,12 +1,14 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { api, ApiError, load as get } from '#lib/server/api.js';
 import { query, readChoice } from '#lib/filter.js';
-import type { Facets, Item, List } from '#lib/types.js';
+import type { Crew, Facets, Item, List } from '#lib/types.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const lists = get<{ lists: List[] }>(event, '/me/lists');
 	lists.catch(() => {}); // awaited below
+	const crew = get<{ crew: Crew | null }>(event, '/me/crew');
+	crew.catch(() => {});
 	const { years } = await get<{ years: number[] }>(event, '/years');
 	const choice = readChoice(event.url.searchParams, years);
 	const [facets, items, mine] = await Promise.all([
@@ -14,7 +16,7 @@ export const load: PageServerLoad = async (event) => {
 		get<{ items: Item[] }>(event, '/items?' + query(choice)),
 		lists
 	]);
-	return { years, choice, facets, items: items.items, lists: mine.lists };
+	return { years, choice, facets, items: items.items, lists: mine.lists, crew: (await crew).crew };
 };
 
 export const actions: Actions = {
