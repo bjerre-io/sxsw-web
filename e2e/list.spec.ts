@@ -87,6 +87,25 @@ test('rename', async ({ page }) => {
 	await expect(page.getByRole('region', { name: 'Your lists' })).toContainText('Friday night');
 });
 
+test('delete a list, after asking; its ratings stay', async ({ page }) => {
+	const id = await newList(page);
+	const { items } = await api(page, 'GET', `/me/lists/${id}`);
+	await api(page, 'PUT', `/me/ratings/artist/${items[0].id}`, { triage: 'must' });
+	await page.getByRole('button', { name: 'Rename or delete' }).click();
+	await page.getByRole('button', { name: 'Delete list…' }).click();
+	await page.getByRole('button', { name: 'Keep' }).click();
+	expect((await api(page, 'GET', '/me/lists')).lists).toHaveLength(1);
+
+	await page.getByRole('button', { name: 'Delete list…' }).click();
+	await page.getByRole('button', { name: 'Delete', exact: true }).click();
+	await expect(page).toHaveURL('/');
+	await expect(page.getByRole('region', { name: 'Your lists' })).toBeHidden();
+	await expect(page.getByRole('link', { name: /^Continue/ })).toBeHidden();
+	expect((await api(page, 'GET', '/me/ratings')).ratings).toHaveLength(1);
+	await open(page, `/l/${id}`);
+	await expect(page.getByRole('heading', { name: 'Not found' })).toBeVisible();
+});
+
 test('filter by rating; a new list has unrated first', async ({ page }) => {
 	const id = await newList(page);
 	const { items } = await api(page, 'GET', `/me/lists/${id}`);

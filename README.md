@@ -18,7 +18,7 @@ keeps the app's shell and nothing else.
 | Page | Shows |
 | --- | --- |
 | `/` | Mode, year, genre and keyword with a live preview; start a list; your lists; *Continue* |
-| `/l/{list}` | The list: re-arrange, remove, rename, filter by rating, add new matches |
+| `/l/{list}` | The list: re-arrange, remove, filter by rating, add new matches, rename or delete the list |
 | `/l/{list}/{n}` | One at a time: videos, facts, rating. Swipe, buttons or keys: arrows, `1` `2` `3` must maybe skip, `s` then `1`-`5` stars, `n` note |
 
 ## Development

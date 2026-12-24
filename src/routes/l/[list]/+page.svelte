@@ -1,6 +1,6 @@
 <script lang="ts">
 	// A list's preview: its items in order, to re-arrange, take out and filter by rating.
-	import { refreshAll } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import { call } from '#lib/client.js';
@@ -128,6 +128,20 @@
 		name = n;
 		save({ name: n });
 	}
+	let deleting = $state(false);
+	async function deleteList() {
+		error = '';
+		await queue;
+		try {
+			await call('DELETE', `/me/lists/${list.id}`);
+		} catch (e) {
+			deleting = false;
+			error = `Not deleted: ${e instanceof Error ? e.message : e}`;
+			return;
+		}
+		await goto('/', { replace: true });
+	}
+
 	const focus = (el: HTMLInputElement) => untrack(() => (el.focus(), el.select()));
 </script>
 
@@ -143,9 +157,21 @@
 			</form>
 		{:else}
 			<h1 class="grow">{name}</h1>
-			<button class="plain" aria-label="Rename" title="Rename" onclick={() => ((newName = name), (renaming = true))}>✎</button>
+			<button class="plain" aria-label="Rename or delete" title="Rename or delete" onclick={() => ((newName = name), (deleting = false), (renaming = true))}>✎</button>
 		{/if}
 	</div>
+
+	{#if renaming}
+		{#if deleting}
+			<div class="note row" role="group" aria-label="Delete the list?">
+				<span class="grow"><strong>Delete this list?</strong> <span class="small muted">Your ratings stay.</span></span>
+				<button onclick={() => (deleting = false)}>Keep</button>
+				<button class="skip" onclick={deleteList}>Delete</button>
+			</div>
+		{:else}
+			<div class="row"><button class="skip" onclick={() => (deleting = true)}>Delete list…</button></div>
+		{/if}
+	{/if}
 
 	{#if list.new.length}
 		<div class="note row">
