@@ -7,3 +7,39 @@ through it one card at a time and rate each *must*, *maybe* or *skip*.
 It runs at `sxsw.bjerre.io` for signed-in members of one group. The data and the ratings
 are in [sxsw-mcp](https://github.com/bjerre-io/sxsw-mcp); this app only talks to its
 JSON API.
+
+## Shape
+SvelteKit (Svelte 5) on Cloudflare Workers, set up with the `cf` CLI
+(`cloudflare.config.ts`). `src/hooks.server.ts` keeps the signed-in session in an
+encrypted cookie and renews it; pages load from the API with the person's token, and the
+browser's own calls go through `src/routes/api`, same origin only. The service worker
+keeps the app's shell and nothing else.
+
+| Page | Shows |
+| --- | --- |
+| `/` | Mode, year, genre and keyword with a live preview; start a list; your lists; *Continue* |
+| `/l/{list}` | The list: re-arrange, remove, rename, filter by rating, add new matches |
+| `/l/{list}/{n}` | One at a time: videos, facts, rating. Swipe, buttons or keys: arrows, `1` `2` `3` must maybe skip, `s` then `1`-`5` stars, `n` note |
+
+## Development
+Node 24 and a checkout of [sxsw-mcp](https://github.com/bjerre-io/sxsw-mcp) next to this
+one (or `SXSW_MCP=<path>`), with `go`, `initdb` and `postgres` (15 or later) in `PATH`.
+
+```sh
+npm ci
+npm run check             # types
+npm test                  # unit tests
+npm run e2e               # end-to-end tests on a phone-sized screen
+npm run e2e -- card.spec  # some of them
+npm run e2e -- --serve    # only serve the app, to try things by hand
+```
+
+`npm run e2e` starts sxsw-mcp's dev server: the real API on a throwaway PostgreSQL with
+made-up data, and a stand-in for sign-in where you pick who you are. It then builds the
+app against it. `CHROMIUM=<path>` names the browser if Playwright's own isn't installed.
+CI runs the types, the unit tests and a build.
+
+## Deploying
+From a signed-in machine: `npm run deploy` (`cf deploy`). The Worker needs the secrets
+`OIDC_CLIENT_SECRET` (of the client `sxsw-web`) and `SESSION_KEY` (32 random bytes,
+base64); changing `SESSION_KEY` signs everybody out.
