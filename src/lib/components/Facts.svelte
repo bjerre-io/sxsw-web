@@ -9,8 +9,9 @@
 		card,
 		year,
 		items,
-		go
-	}: { mode: Mode; card: Artist | Film | Speaker; year: number; items: Item[]; go: (index: number) => void } = $props();
+		go,
+		deeper
+	}: { mode: Mode; card: Artist | Film | Speaker; year: number; items: Item[]; go: (index: number) => void; deeper: string | null } = $props();
 
 	const artist = $derived(mode === 'music' ? (card as Artist) : null);
 	const film = $derived(mode === 'films' ? (card as Film) : null);
@@ -70,6 +71,7 @@
 
 <h1>{card.name}</h1>
 {#if line}<p class="muted">{line}</p>{/if}
+{#if deeper}<p><a class="chip" href={deeper}>Listen deeper ›</a></p>{/if}
 
 {#if tags.length}
 	<ul class="tags" aria-label="Tags">{#each tags as t (t)}<li>{t}</li>{/each}</ul>

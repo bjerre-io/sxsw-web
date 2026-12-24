@@ -261,7 +261,7 @@
 		{#if card}
 			{#key card.id}
 				{#if mode.mode === 'music'}<Player videos={(card as Artist).videos} name={card.name} />{/if}
-				<div class="facts"><Facts mode={mode.mode} {card} year={list.year} {items} {go} /></div>
+				<div class="facts"><Facts mode={mode.mode} {card} year={list.year} {items} {go} deeper={mode.mode === 'music' ? `/act/${card.id}?from=${encodeURIComponent(address(index, item))}` : null} /></div>
 			{/key}
 		{:else}
 			<div class="facts">

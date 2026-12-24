@@ -1,0 +1,114 @@
+// Listening deeper into an act (docver sxsw-web changes/listen-deeper.md, R-22, R-14).
+import type { Page } from '@playwright/test';
+import { api, expect, newList, open, signIn, test } from './helpers.js';
+
+const frame = (page: Page) => page.locator('iframe');
+const player = (page: Page) => page.frames().find((f) => f.url().includes('nocookie'))!;
+const clips = (page: Page) => page.getByRole('region', { name: 'Clips' }).getByRole('listitem');
+const title = (page: Page) => page.getByRole('main').getByRole('heading', { level: 1 });
+
+/** The card of Kite Republic, which has more clips than a card shows. */
+async function kite(page: Page) {
+	const id = await newList(page, { year: 2027, mode: 'music', filter: { q: 'Kite Republic' } });
+	await open(page, `/l/${id}/1`);
+	return `/l/${id}/1`;
+}
+
+async function deeper(page: Page) {
+	await page.getByRole('link', { name: 'Listen deeper' }).click();
+	await expect(page).toHaveURL(/\/act\//);
+	await expect(clips(page)).toHaveCount(8);
+}
+
+test('from the card to all clips, played one after the other, and back', async ({ page }) => {
+	const card = await kite(page);
+	await expect(page.getByRole('group', { name: 'Videos' }).getByRole('button')).toHaveText(['Popular', 'Popular 2', 'Popular 3', 'Live', 'Live 2']);
+	await deeper(page);
+	await expect(title(page)).toHaveText('Kite Republic');
+	await expect(frame(page)).toHaveAttribute('src', /embed\/songKKKKKK1/);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+	// It ends: the next one plays, with sound.
+	await expect.poll(() => player(page).title()).toBe('1 sound');
+	await player(page).evaluate('state = 0; tell()');
+	await expect(frame(page)).toHaveAttribute('src', /embed\/songKKKKKK2/);
+	await expect(clips(page).nth(1).getByRole('button')).toHaveAttribute('aria-current', 'true');
+	await expect.poll(() => player(page).title()).toBe('1 sound');
+	// YouTube refuses one: on to the next.
+	await player(page).evaluate(`parent.postMessage(JSON.stringify({ event: 'onError', info: 150 }), '*')`);
+	await expect(frame(page)).toHaveAttribute('src', /embed\/songKKKKKK3/);
+	// The last one stays.
+	await clips(page).nth(7).getByRole('button').click();
+	await expect(frame(page)).toHaveAttribute('src', /embed\/liveKKKKKK3/);
+	await expect.poll(() => player(page).title()).toBe('1 sound');
+	await player(page).evaluate('state = 0; tell()');
+	await page.waitForTimeout(300);
+	await expect(frame(page)).toHaveAttribute('src', /embed\/liveKKKKKK3/);
+
+	await page.getByRole('link', { name: 'Back' }).click();
+	await expect(page).toHaveURL(card);
+});
+
+test('one YouTube stops: said, and on to the next unless played again', async ({ page }) => {
+	await kite(page);
+	await deeper(page);
+	await expect.poll(() => player(page).title()).toBe('1 sound');
+	await player(page).evaluate('state = -1; tell()');
+	await expect(page.getByText('YouTube stopped this video')).toBeVisible();
+	await page.getByRole('button', { name: 'Play again' }).click();
+	await page.waitForTimeout(6500);
+	await expect(frame(page)).toHaveAttribute('src', /embed\/songKKKKKK1/);
+	await player(page).evaluate('state = -1; tell()');
+	await expect(frame(page)).toHaveAttribute('src', /embed\/songKKKKKK2/, { timeout: 10_000 });
+});
+
+test('pages elsewhere, acts close to it, and rating without moving on', async ({ page }) => {
+	const card = await kite(page);
+	await deeper(page);
+	const spotify = page.getByRole('link', { name: 'Spotify' });
+	await expect(spotify).toHaveAttribute('href', 'https://open.spotify.com/artist/kite');
+	await expect(spotify).toHaveAttribute('rel', /noopener/);
+	await expect(page.getByRole('link', { name: 'Bandcamp' })).toBeVisible();
+
+	const bar = page.getByRole('group', { name: 'Rating' });
+	await bar.getByRole('button', { name: 'Must' }).click();
+	await page.getByRole('button', { name: '4 stars' }).click();
+	await page.waitForLoadState('networkidle');
+	await expect(title(page)).toHaveText('Kite Republic');
+
+	// To an act close to it, and from there back to where all this began.
+	await page.getByRole('link', { name: /Glass Orchard/ }).click();
+	await expect(title(page)).toHaveText('Glass Orchard');
+	await expect(page.getByText('No clips of Glass Orchard yet.')).toBeVisible();
+	await expect(bar.getByRole('button', { name: 'Must' })).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.getByRole('link', { name: /Kite Republic/ })).toContainText('4★');
+	await page.getByRole('link', { name: 'Back' }).click();
+	await expect(page).toHaveURL(card);
+	await expect(page.getByRole('group', { name: 'Rating' }).getByRole('button', { name: 'Must' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a clip that is not theirs: dropped after asking, by those who may', async ({ page, browser }) => {
+	await kite(page);
+	await deeper(page);
+	const act = new URL(page.url()).pathname;
+	// Answered here: the other tests need the clip.
+	const asked: string[] = [];
+	await page.route('**/api/v1/artists/*/videos/*', (r) => (asked.push(`${r.request().method()} ${new URL(r.request().url()).pathname}`), r.fulfill({ status: 204 })));
+	const wrong = page.getByRole('button', { name: "This clip isn't Kite Republic" });
+	await wrong.click();
+	await page.getByRole('button', { name: 'Keep' }).click();
+	expect(asked).toEqual([]);
+	await wrong.click();
+	await page.getByRole('button', { name: 'Drop it' }).click();
+	await expect(frame(page)).toHaveAttribute('src', /embed\/songKKKKKK2/);
+	expect(asked).toEqual([`DELETE /api/v1/artists/${act.split('/')[2]}/videos/songKKKKKK1`]);
+
+	const context = await browser.newContext();
+	await context.route(/youtube-nocookie|ytimg/, (r) => r.abort());
+	const ben = await context.newPage();
+	await signIn(ben, 'Ben', act);
+	await expect(clips(ben)).toHaveCount(8);
+	await expect(ben.getByRole('button', { name: /This clip isn't/ })).toHaveCount(0);
+	expect((await api(ben, 'DELETE', `/artists/${act.split('/')[2]}/videos/songKKKKKK1`)).error).toBe('forbidden');
+	await context.close();
+});

@@ -18,6 +18,7 @@ export interface Tab {
 	id: string;
 	label: string;
 	title: string | null;
+	seconds: number | null;
 }
 
 const KINDS = [
@@ -26,12 +27,37 @@ const KINDS = [
 	{ kind: 'live', label: 'Live', max: 2 }
 ] as const;
 
-/** The tabs of a card's player: SXSW, Popular (up to 3), Live (up to 2). */
-export function tabs(videos: Video[] | null): Tab[] {
+/** The tabs of a card's player: SXSW, Popular (up to 3), Live (up to 2); all there are
+ * for listening deeper. */
+export function tabs(videos: Video[] | null, all = false): Tab[] {
 	return KINDS.flatMap(({ kind, label, max }) =>
 		(videos ?? [])
 			.filter((v) => v.kind === kind && /^[\w-]{11}$/.test(v.video_id))
-			.slice(0, max)
-			.map((v, i) => ({ id: v.video_id, label: i ? `${label} ${i + 1}` : label, title: v.title }))
+			.slice(0, all ? undefined : max)
+			.map((v, i) => ({ id: v.video_id, label: i ? `${label} ${i + 1}` : label, title: v.title, seconds: v.duration_s ?? null }))
 	);
 }
+
+/** 3:05, 1:02:03 */
+export function length(seconds: number): string {
+	const two = (n: number) => String(n).padStart(2, '0');
+	const h = Math.floor(seconds / 3600);
+	const m = Math.floor(seconds / 60) % 60;
+	return h ? `${h}:${two(m)}:${two(seconds % 60)}` : `${m}:${two(seconds % 60)}`;
+}
+
+/** The names of the pages an act may have elsewhere. */
+export const SITES: Record<string, string> = {
+	bandcamp: 'Bandcamp',
+	spotify: 'Spotify',
+	apple: 'Apple Music',
+	soundcloud: 'SoundCloud',
+	youtube: 'YouTube',
+	deezer: 'Deezer',
+	tidal: 'Tidal',
+	site: 'Own site',
+	instagram: 'Instagram'
+};
+
+/** A path of this app, to go back to; null for anything that could lead elsewhere. */
+export const local = (path: string | null) => (path && /^\/(?![/\\])[\w\-./?=&%]*$/.test(path) ? path : null);

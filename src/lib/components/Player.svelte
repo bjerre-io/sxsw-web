@@ -9,9 +9,9 @@
 	import { tabs } from '#lib/show.js';
 	import type { Video } from '#lib/types.js';
 
-	let { videos, name }: { videos: Video[] | null; name: string } = $props();
-	const all = $derived(tabs(videos));
-	let chosen: string | null = $state(null);
+	// deep: every clip there is, one after the other; the page around it lists them.
+	let { videos, name, deep = false, chosen = $bindable(null) }: { videos: Video[] | null; name: string; deep?: boolean; chosen?: string | null } = $props();
+	const all = $derived(tabs(videos, deep));
 	const now = $derived(all.find((t) => t.id === chosen) ?? all[0]);
 	let frame: HTMLIFrameElement | undefined = $state();
 
@@ -58,7 +58,19 @@
 		}
 	}
 
+	/** On to the next clip; the last one stays. */
+	function playOn() {
+		const next = all[all.indexOf(now) + 1];
+		if (deep && next) chosen = next.id;
+	}
+	let goingOn: ReturnType<typeof setTimeout> | undefined;
+	function stops() {
+		stopped = true;
+		if (deep) goingOn = setTimeout(playOn, 6000); // time to choose otherwise
+	}
+
 	function playAgain() {
+		clearTimeout(goingOn);
 		again = { id: now.id, at, times: again.times + 1 };
 		stopped = false;
 	}
@@ -67,6 +79,7 @@
 	function loaded() {
 		clearInterval(hello);
 		clearTimeout(stopping);
+		clearTimeout(goingOn);
 		stopping = undefined;
 		stopped = false;
 		at = from;
@@ -79,6 +92,7 @@
 		greet();
 	}
 	const UNSTARTED = -1;
+	const ENDED = 0;
 	const PLAYING = 1;
 	const PAUSED = 2;
 	function heard(e: MessageEvent) {
@@ -86,7 +100,9 @@
 		clearInterval(hello);
 		let info: { playerState?: number; muted?: boolean; currentTime?: number } | null = null;
 		try {
-			info = JSON.parse(e.data).info;
+			const message = JSON.parse(e.data);
+			if (message.event === 'onError') return playOn(); // YouTube won't play this one here
+			info = message.info;
 		} catch {
 			return;
 		}
@@ -96,9 +112,11 @@
 			if (info.playerState !== UNSTARTED) {
 				clearTimeout(stopping);
 				stopping = undefined;
+				clearTimeout(goingOn);
 				stopped = false;
-			} else if (began) stopping ??= setTimeout(() => (stopped = true), 1500); // not a passing state
+			} else if (began) stopping ??= setTimeout(stops, 1500); // not a passing state
 		}
+		if (info.playerState === ENDED && began) return playOn();
 		const justAsked = Date.now() - asked < 1500;
 		if (info.playerState === PLAYING && !began) {
 			began = true;
@@ -123,6 +141,7 @@
 		return () => {
 			clearInterval(hello);
 			clearTimeout(stopping);
+			clearTimeout(goingOn);
 		};
 	});
 </script>
@@ -138,9 +157,11 @@
 		</div>
 		<div class="row bar">
 			<div class="tabs" role="group" aria-label="Videos">
-				{#each all as t (t.id)}
-					<button class="chip" aria-pressed={t.id === now.id} title={t.title} onclick={() => (chosen = t.id)}>{t.label}</button>
-				{/each}
+				{#if !deep}
+					{#each all as t (t.id)}
+						<button class="chip" aria-pressed={t.id === now.id} title={t.title} onclick={() => (chosen = t.id)}>{t.label}</button>
+					{/each}
+				{/if}
 			</div>
 			<button class="sound" aria-pressed={!muted} onclick={toggleSound}>{muted ? '🔇' : '🔊'} Sound {muted ? 'off' : 'on'}</button>
 		</div>

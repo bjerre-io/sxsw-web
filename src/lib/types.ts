@@ -101,11 +101,13 @@ export interface Video {
 	video_id: string;
 	kind: 'sxsw' | 'popular' | 'live';
 	title: string | null;
+	duration_s?: number | null;
 }
 
 export interface Artist {
 	id: number;
 	name: string;
+	year: number;
 	country: string | null;
 	hometown: string | null;
 	genre: string | null;
@@ -120,7 +122,10 @@ export interface Artist {
 	similar_in_lineup: { artist_id: number; name: string }[] | null;
 	style: { genre: string; style: string | null } | null;
 	sound: { line: string } | null;
+	sound_neighbours: { artist_id: number | null; name: string }[] | null;
 	videos: Video[] | null;
+	/** The act's own pages elsewhere, places to listen first. */
+	links: { site: string; url: string }[] | null;
 }
 
 export interface Film {
