@@ -4,6 +4,7 @@
 	import { fields, pick, query } from '#lib/filter.js';
 	import { MODES, modeOf, type Filter } from '#lib/types.js';
 	import ItemRow from '#lib/components/ItemRow.svelte';
+	import Scene from '#lib/components/Scene.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -52,10 +53,13 @@
 {/snippet}
 
 <main class="page">
-	<div class="row">
-		<h1 class="grow">SXSW</h1>
-		<form method="POST" action="/auth/logout"><button class="plain small muted" title="Signed in as {data.user?.name}">Sign out</button></form>
-	</div>
+	<header class="top">
+		<div class="row">
+			<h1 class="grow">SXSW</h1>
+			<form method="POST" action="/auth/logout"><button class="plain small muted" title="Signed in as {data.user?.name}">Sign out</button></form>
+		</div>
+		<Scene />
+	</header>
 
 	<nav class="row together" aria-label="Together">
 		{#if data.crew}
@@ -148,6 +152,8 @@
 			</ul>
 		</section>
 	{/if}
+
+	<p class="by muted small"><img src="/icons/otter.svg" alt="" width="28" height="28" /> bjerre.io</p>
 </main>
 
 <form class="start" method="POST" action="?/start">
@@ -157,6 +163,9 @@
 </form>
 
 <style>
+	.top { padding-bottom: 5px; }
+	.top h1 { font-size: 2.1rem; font-weight: 900; letter-spacing: 0.02em; }
+	.by { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
 	.continue { padding: 0.7rem 0.9rem; border-radius: var(--radius); background: var(--bg2); border: 1px solid var(--line); color: inherit; text-decoration: none; }
 	.continue strong { color: var(--accent); display: block; }
 	.continue .grow { display: grid; }
@@ -164,7 +173,7 @@
 	section { display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); }
 	.modes { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 	.modes a { flex: 1; min-height: var(--tap); display: grid; place-items: center; color: inherit; text-decoration: none; }
-	.modes a[aria-current='true'] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+	.modes a[aria-current='true'] { background: var(--action); color: var(--on-action); font-weight: 600; }
 	.styles { padding-left: 0.6rem; border-left: 3px solid var(--line); }
 	details { display: grid; gap: 0.5rem; }
 	details > :global(* + *) { margin-top: 0.5rem; }

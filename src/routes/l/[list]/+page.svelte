@@ -151,7 +151,7 @@
 <svelte:head><title>{name}</title></svelte:head>
 
 <main class="page" aria-busy={saving > 0}>
-	<div class="row">
+	<div class="row top">
 		<a class="button plain" href="/" aria-label="Home">‹</a>
 		{#if renaming}
 			<form class="row grow" onsubmit={rename}>

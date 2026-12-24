@@ -1,31 +1,39 @@
+/* The bjerre.io otter theme (its sign-in page has the same), with the hot colours of the
+   armadillo's shell: night, sound water, lavender, yellow. */
 :root {
-	--bg: #ffffff;
-	--bg2: #f5f3f7;
-	--fg: #1d1a22;
-	--muted: #645e6e;
-	--line: #ddd8e3;
-	--accent: #6d3bd1;
-	--on-accent: #ffffff;
-	--must: #1b7a4b;
-	--maybe: #8a5a00;
-	--skip: #a83232;
-	--radius: 10px;
+	--night: #1f1f41;
+	--shell: #ff2e63 0 20%, #ff4d3d 0 40%, #ff7a1a 0 60%, #ffa800 0 80%, #ffd000 0;
+	--bg: #f7f5fe;
+	--bg2: #eae4f8;
+	--fg: #262244;
+	--muted: #5d5580;
+	--line: #d3c9ea;
+	--accent: #783d9f; /* links, focus */
+	--action: #783d9f; /* what is chosen, the main button */
+	--on-action: #ffffff;
+	--must: #14683d;
+	--maybe: #7d4a00;
+	--skip: #a3262c;
+	--star: #a86400;
+	--radius: 12px;
 	--tap: 44px;
 	color-scheme: light dark;
 	font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 @media (prefers-color-scheme: dark) {
 	:root {
-		--bg: #121016;
-		--bg2: #1e1b25;
-		--fg: #ebe7f1;
-		--muted: #a59eb2;
-		--line: #37323f;
-		--accent: #b794ff;
-		--on-accent: #1a1226;
-		--must: #5fca94;
-		--maybe: #e6b450;
-		--skip: #ff8a80;
+		--bg: #1f1f41;
+		--bg2: #2d2b55;
+		--fg: #ece6f9;
+		--muted: #b3a9d3;
+		--line: #474379;
+		--accent: #c3a3ff;
+		--action: #fad000;
+		--on-action: #1f1f41;
+		--must: #62dc9f;
+		--maybe: #ffb454;
+		--skip: #ff958c;
+		--star: #fad000;
 	}
 }
 * { box-sizing: border-box; }
@@ -33,7 +41,7 @@ html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--fg); overflow-wrap: break-word; }
 a { color: var(--accent); }
 h1, h2, h3 { line-height: 1.2; margin: 0; }
-h1 { font-size: 1.4rem; }
+h1 { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.01em; }
 h2 { font-size: 1.1rem; }
 p { margin: 0; }
 ul, ol { list-style: none; margin: 0; padding: 0; }
@@ -50,6 +58,18 @@ main.page {
 	display: grid; gap: 1.1rem; grid-template-columns: minmax(0, 1fr);
 }
 
+/* The band on top of every page: night in light mode too, over the shell's stripes.
+   As wide as the window, though the page isn't. */
+.top {
+	--bg: var(--night); --bg2: #2d2b55; --fg: #ece6f9; --muted: #b3a9d3; --line: #474379; --accent: #c3a3ff;
+	--action: #fad000; --on-action: #1f1f41; --skip: #ff958c;
+	color-scheme: dark; position: relative; background: var(--night); color: var(--fg);
+	padding: calc(0.35rem + env(safe-area-inset-top)) 0 calc(0.35rem + 5px);
+	box-shadow: 0 0 0 100vmax var(--night); clip-path: inset(0 -100vmax);
+}
+.top::after { content: ''; position: absolute; bottom: 0; left: calc(50% - 50vw); width: calc(100vw * var(--done, 1)); height: 5px; background: linear-gradient(to right, var(--shell)); transition: width 0.25s; }
+main.page > .top { margin-top: -0.8rem; }
+
 button, .button, input, select, textarea { font: inherit; color: inherit; }
 button, .button {
 	min-height: var(--tap); min-width: var(--tap); padding: 0.3rem 0.9rem; cursor: pointer;
@@ -57,10 +77,11 @@ button, .button {
 	border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg2);
 	text-decoration: none; touch-action: manipulation;
 }
-button.primary, .button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.primary, .button.primary { background: var(--action); border-color: var(--action); color: var(--on-action); font-weight: 700; }
 button.plain, .button.plain { background: none; border-color: transparent; padding: 0; }
 button:disabled { opacity: 0.45; cursor: default; }
 input, select, textarea { min-height: var(--tap); border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); padding: 0.4rem 0.7rem; }
+::placeholder { color: var(--muted); opacity: 1; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -68,7 +89,7 @@ input, select, textarea { min-height: var(--tap); border: 1px solid var(--line);
 	min-height: var(--tap); padding: 0.2rem 0.8rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg);
 	color: var(--fg); text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;
 }
-.chip[aria-current='true'], .chip[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip[aria-current='true'], .chip[aria-pressed='true'] { background: var(--action); border-color: var(--action); color: var(--on-action); }
 .chip .n { font-size: 0.8rem; opacity: 0.75; }
 
 .must { color: var(--must); }

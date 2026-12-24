@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>bjerre.io otter</title>
+  <defs>
+    <clipPath id="badge"><circle cx="128" cy="128" r="118"/></clipPath>
+  </defs>
+
+  <!-- badge: GoToSocial blurple-dark night with the theme's yellow trim -->
+  <circle cx="128" cy="128" r="118" fill="#2d2b55"/>
+  <g clip-path="url(#badge)">
+    <!-- Sound water -->
+    <path d="M0 196 q16 -10 32 0 t32 0 t32 0 t32 0 t32 0 t32 0 t32 0 t32 0 V256 H0 Z" fill="#783d9f"/>
+    <path d="M0 212 q16 -9 32 0 t32 0 t32 0 t32 0 t32 0 t32 0 t32 0 t32 0 V256 H0 Z" fill="#1f1f41" opacity="0.55"/>
+
+    <!-- body + chest -->
+    <ellipse cx="128" cy="256" rx="74" ry="50" fill="#6f5a4c"/>
+    <ellipse cx="128" cy="262" rx="32" ry="26" fill="#efe4d6"/>
+
+    <!-- ears -->
+    <circle cx="74" cy="90" r="22" fill="#5e4b40"/>
+    <circle cx="182" cy="90" r="22" fill="#5e4b40"/>
+    <circle cx="76" cy="92" r="11" fill="#3e3029"/>
+    <circle cx="180" cy="92" r="11" fill="#3e3029"/>
+
+    <!-- head -->
+    <ellipse cx="128" cy="138" rx="80" ry="70" fill="#6f5a4c"/>
+    <path d="M92 82 q8 -8 14 -2 q6 -10 14 -4 q8 -8 14 0" fill="none" stroke="#5e4b40" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- cream face -->
+    <ellipse cx="100" cy="164" rx="34" ry="27" fill="#efe4d6"/>
+    <ellipse cx="156" cy="164" rx="34" ry="27" fill="#efe4d6"/>
+    <ellipse cx="128" cy="178" rx="40" ry="26" fill="#efe4d6"/>
+
+    <!-- eyes -->
+    <circle cx="96" cy="126" r="15" fill="#141225"/>
+    <circle cx="160" cy="126" r="15" fill="#141225"/>
+    <circle cx="101" cy="120" r="5.5" fill="#ffffff"/>
+    <circle cx="165" cy="120" r="5.5" fill="#ffffff"/>
+    <circle cx="91" cy="131" r="2.2" fill="#ffffff"/>
+    <circle cx="155" cy="131" r="2.2" fill="#ffffff"/>
+
+    <!-- nose -->
+    <path d="M110 148 q18 -8 36 0 q0 14 -18 18 q-18 -4 -18 -18 Z" fill="#1b1720"/>
+    <ellipse cx="122" cy="150" rx="5" ry="2.5" fill="#ffffff" opacity="0.5"/>
+
+    <!-- mouth + tongue -->
+    <path d="M128 166 v7" stroke="#1b1720" stroke-width="3" stroke-linecap="round"/>
+    <path d="M118 178 q5 9 10 0 q5 9 10 0" fill="#e58a9a" stroke="#1b1720" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M112 172 q8 8 16 1 q8 7 16 -1" fill="none" stroke="#1b1720" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- whisker dots -->
+    <g fill="#8c7a6c">
+      <circle cx="98" cy="166" r="2"/><circle cx="90" cy="172" r="2"/><circle cx="100" cy="176" r="2"/>
+      <circle cx="158" cy="166" r="2"/><circle cx="166" cy="172" r="2"/><circle cx="156" cy="176" r="2"/>
+    </g>
+    <!-- whiskers -->
+    <g stroke="#d6cceb" stroke-width="2.2" stroke-linecap="round" fill="none">
+      <path d="M86 166 q-26 -8 -52 -4"/>
+      <path d="M84 173 q-26 -1 -52 6"/>
+      <path d="M86 180 q-22 6 -44 18"/>
+      <path d="M170 166 q26 -8 52 -4"/>
+      <path d="M172 173 q26 -1 52 6"/>
+      <path d="M170 180 q22 6 44 18"/>
+    </g>
+  </g>
+  <circle cx="128" cy="128" r="118" fill="none" stroke="#fad000" stroke-width="6"/>
+</svg>

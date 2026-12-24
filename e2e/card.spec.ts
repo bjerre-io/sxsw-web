@@ -153,6 +153,7 @@ test('an act with nothing known, and a very long name', async ({ page }) => {
 	await cards(page, music, 6);
 	await expect(name(page)).toHaveText('Feral Postcards');
 	await expect(page.locator('iframe')).toHaveCount(0);
+	await expect(page.locator('.scene')).toBeVisible(); // the armadillo and the otter instead
 	await open(page, page.url().replace(/6$/, '14'));
 	await expect(name(page)).toContainText('Nine Quiet Engines');
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

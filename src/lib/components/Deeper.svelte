@@ -9,6 +9,7 @@
 	import { TRIAGES, type Artist, type Item, type Look, type Rating } from '#lib/types.js';
 	import ItemRow from '#lib/components/ItemRow.svelte';
 	import Opinions from '#lib/components/Opinions.svelte';
+	import Armadillo from '#lib/components/Armadillo.svelte';
 	import Player from '#lib/components/Player.svelte';
 	import Star from '#lib/components/Star.svelte';
 
@@ -87,9 +88,10 @@
 <svelte:head><title>{act.name}: listen deeper</title></svelte:head>
 
 <main class="page">
-	<header class="row">
+	<header class="row top">
 		<a class="button plain" href={data.from} aria-label="Back">‹</a>
 		<h1 class="grow">{act.name}</h1>
+		<Armadillo />
 	</header>
 
 	{#if now}
@@ -160,7 +162,7 @@
 </footer>
 
 <style>
-	main.page { padding-top: calc(0.3rem + env(safe-area-inset-top)); padding-bottom: calc(12rem + env(safe-area-inset-bottom)); }
+	main.page { padding-bottom: calc(12rem + env(safe-area-inset-bottom)); }
 	h1 { overflow-wrap: anywhere; }
 	h2 { margin-bottom: 0.4rem; }
 	.clips { margin-top: 0.5rem; }
@@ -180,5 +182,5 @@
 	.rate { color: var(--c); }
 	.rate[aria-pressed='true'] { background: var(--c); border-color: var(--c); color: var(--bg); }
 	.stars { display: flex; justify-content: center; }
-	.stars button { font-size: 1.6rem; color: var(--maybe); }
+	.stars button { font-size: 1.6rem; color: var(--star); }
 </style>

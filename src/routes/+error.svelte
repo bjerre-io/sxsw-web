@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import Scene from '#lib/components/Scene.svelte';
 </script>
 
 <main class="page">
-	<h1>{page.status === 404 ? 'Not found' : page.status === 403 ? 'Not allowed' : 'Something went wrong'}</h1>
+	<header class="top"><h1>{page.status === 404 ? 'Not found' : page.status === 403 ? 'Not allowed' : 'Something went wrong'}</h1><Scene /></header>
 	<p>{page.error?.message}</p>
 	<p>
 		{#if page.url.pathname === '/auth/failed'}
@@ -13,3 +14,8 @@
 		{/if}
 	</p>
 </main>
+
+<style>
+	.top { padding-bottom: 5px; }
+	h1 { padding-top: 0.6rem; }
+</style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Armadillo from '#lib/components/Armadillo.svelte';
 	// The people somebody rates together with: make a crew, invite, leave.
 	import { refreshAll } from '$app/navigation';
 	import { untrack } from 'svelte';
@@ -58,9 +59,10 @@
 <svelte:head><title>{crew?.name ?? 'Rate together'}</title></svelte:head>
 
 <main class="page" aria-busy={busy}>
-	<div class="row">
+	<div class="row top">
 		<a class="button plain" href="/" aria-label="Home">‹</a>
 		<h1 class="grow">{crew?.name ?? 'Rate together'}</h1>
+		<Armadillo />
 	</div>
 	{#if error}<p class="skip" role="alert">{error}</p>{/if}
 

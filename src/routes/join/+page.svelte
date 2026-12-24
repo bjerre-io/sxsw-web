@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Scene from '#lib/components/Scene.svelte';
 	// A join link. Its token is after the #, so it is in no server's log; this page keeps
 	// it in the tab while the person signs in, and takes it out of the address.
 	import { goto } from '$app/navigation';
@@ -66,7 +67,7 @@
 <svelte:head><title>Join a crew</title></svelte:head>
 
 <main class="page" aria-busy={!ready || busy}>
-	<h1>Rate SXSW together</h1>
+	<header class="top"><h1>Rate SXSW together</h1><Scene /></header>
 	{#if error}<p class="skip" role="alert">{error}</p>{/if}
 	{#if !ready}
 		<p class="muted">One moment…</p>
@@ -87,6 +88,8 @@
 </main>
 
 <style>
+	.top { padding-bottom: 5px; }
+	h1 { padding-top: 0.6rem; }
 	form { display: grid; gap: 0.7rem; }
 	label { display: grid; gap: 0.3rem; }
 </style>

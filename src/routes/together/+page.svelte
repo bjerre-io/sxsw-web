@@ -99,7 +99,7 @@
 {/snippet}
 
 <main class="page" aria-busy={busy}>
-	<div class="row">
+	<div class="row top">
 		<a class="button plain" href="/" aria-label="Home">‹</a>
 		<h1 class="grow">Together</h1>
 		<a class="button" href="/crew">{data.crew.name}</a>
@@ -158,7 +158,7 @@
 	.open { color: inherit; text-decoration: none; min-height: var(--tap); }
 	.tabs { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 	.tabs a { flex: 1; min-height: var(--tap); display: grid; place-items: center; color: inherit; text-decoration: none; }
-	.tabs a[aria-current='true'] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+	.tabs a[aria-current='true'] { background: var(--action); color: var(--on-action); font-weight: 600; }
 	.track { position: relative; width: 110px; height: 6px; margin: 0 6px; border-radius: 3px; background: linear-gradient(to right, var(--skip), var(--maybe), var(--must)); }
 	.track span { position: absolute; top: -4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--fg); border: 2px solid var(--bg); }
 	.settle { display: grid; gap: 0.5rem; }
