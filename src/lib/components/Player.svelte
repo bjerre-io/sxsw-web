@@ -1,6 +1,9 @@
 <script lang="ts">
 	// An act's videos in YouTube's privacy-enhanced player. The first one plays when the
-	// card opens, without sound: browsers allow no more until the person taps.
+	// card opens. It starts silent, because a browser may refuse to start one with sound,
+	// and turns the sound on once it plays. Where that isn't allowed the browser pauses
+	// it: then it goes on silent, until the person taps.
+	import { onMount } from 'svelte';
 	import { tabs } from '#lib/show.js';
 	import type { Video } from '#lib/types.js';
 
@@ -8,40 +11,111 @@
 	const all = $derived(tabs(videos));
 	let chosen: string | null = $state(null);
 	const now = $derived(all.find((t) => t.id === chosen) ?? all[0]);
-	let sound = $state(false);
 	let frame: HTMLIFrameElement | undefined = $state();
 
 	const PLAYER = 'https://www.youtube-nocookie.com';
 	const src = (id: string) => `${PLAYER}/embed/${id}?autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1`;
 
-	function command(func: string) {
-		frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), PLAYER);
+	let want = true; // the person's choice, kept on this device
+	let muted = $state(true); // what the player does
+	let refused = $state(false);
+	let began = false;
+	let asked = 0; // when the sound was last turned on
+	let hello: ReturnType<typeof setInterval> | undefined;
+
+	function send(message: object) {
+		frame?.contentWindow?.postMessage(JSON.stringify(message), PLAYER);
+	}
+	const command = (func: string) => send({ event: 'command', func, args: [] });
+
+	function unmute() {
+		asked = Date.now();
+		refused = false;
+		muted = false;
+		command('unMute');
 	}
 	function toggleSound() {
-		sound = !sound;
-		command(sound ? 'unMute' : 'mute');
+		want = muted;
+		try {
+			localStorage.setItem('sound', want ? '1' : '0');
+		} catch {
+			/* private mode: for this card only */
+		}
+		if (want) {
+			unmute();
+			command('playVideo');
+		} else {
+			muted = true;
+			command('mute');
+		}
 	}
-	function choose(id: string) {
-		chosen = id;
-		sound = false; // the new player starts without
+
+	/** A new player: it reports its state once it has been greeted. */
+	function loaded() {
+		clearInterval(hello);
+		muted = true;
+		refused = began = false;
+		asked = 0;
+		let left = 20;
+		const greet = () => (left-- > 0 ? send({ event: 'listening', id: 1, channel: 'widget' }) : clearInterval(hello));
+		hello = setInterval(greet, 250);
+		greet();
 	}
+	const PLAYING = 1;
+	const PAUSED = 2;
+	function heard(e: MessageEvent) {
+		if (e.origin !== PLAYER || !frame || e.source !== frame.contentWindow) return;
+		clearInterval(hello);
+		let info: { playerState?: number; muted?: boolean } | null = null;
+		try {
+			info = JSON.parse(e.data).info;
+		} catch {
+			return;
+		}
+		if (!info || typeof info !== 'object') return;
+		const justAsked = Date.now() - asked < 1500;
+		if (info.playerState === PLAYING && !began) {
+			began = true;
+			if (want) unmute();
+		} else if (info.playerState === PAUSED && justAsked) {
+			asked = 0;
+			refused = muted = true;
+			command('mute');
+			command('playVideo');
+		} else if (typeof info.muted === 'boolean' && !justAsked) {
+			muted = info.muted; // changed with the player's own button
+			if (!muted) refused = false;
+		}
+	}
+	onMount(() => {
+		try {
+			want = localStorage.getItem('sound') !== '0';
+		} catch {
+			/* private mode */
+		}
+		loaded(); // the frame of the first page may have loaded before this ran
+		return () => clearInterval(hello);
+	});
 </script>
+
+<svelte:window onmessage={heard} />
 
 {#if now}
 	<div class="player">
 		<div class="frame">
 			{#key now.id}
-				<iframe bind:this={frame} src={src(now.id)} title="{name}: {now.title ?? now.label}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+				<iframe bind:this={frame} onload={loaded} src={src(now.id)} title="{name}: {now.title ?? now.label}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 			{/key}
 		</div>
 		<div class="row bar">
 			<div class="tabs" role="group" aria-label="Videos">
 				{#each all as t (t.id)}
-					<button class="chip" aria-pressed={t.id === now.id} title={t.title} onclick={() => choose(t.id)}>{t.label}</button>
+					<button class="chip" aria-pressed={t.id === now.id} title={t.title} onclick={() => (chosen = t.id)}>{t.label}</button>
 				{/each}
 			</div>
-			<button class="plain sound" aria-pressed={sound} aria-label="Sound" title={sound ? 'Sound off' : 'Sound on'} onclick={toggleSound}>{sound ? '🔊' : '🔇'}</button>
+			<button class="sound" aria-pressed={!muted} onclick={toggleSound}>{muted ? '🔇' : '🔊'} Sound {muted ? 'off' : 'on'}</button>
 		</div>
+		{#if refused}<p class="muted small hint">This browser starts videos without sound. Tap the video to hear it.</p>{/if}
 	</div>
 {/if}
 
@@ -52,5 +126,6 @@
 	.bar { padding: 0.4rem 0.9rem 0; }
 	.tabs { flex: 1; min-width: 0; display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; }
 	.tabs button { flex: none; }
-	.sound { flex: none; font-size: 1.2rem; }
+	.sound { flex: none; font-size: 0.9rem; padding: 0.2rem 0.7rem; white-space: nowrap; }
+	.hint { padding: 0.3rem 0.9rem 0; }
 </style>

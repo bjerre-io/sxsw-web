@@ -55,7 +55,7 @@ test('swipe, buttons and arrow keys each move one; the ends stop', async ({ page
 	await expect(page.getByRole('link', { name: 'Continue at 2 of 3' })).toBeVisible();
 });
 
-test('an act with videos: tabs in order, the first plays muted, facts per source', async ({ page }) => {
+test('an act with videos: tabs in order, the first plays, facts per source', async ({ page }) => {
 	const embeds: string[] = [];
 	page.on('request', (r) => r.url().includes('youtube-nocookie') && embeds.push(new URL(r.url()).pathname));
 	await cards(page, music);
@@ -83,6 +83,31 @@ test('an act with videos: tabs in order, the first plays muted, facts per source
 	await expect(name(page)).toHaveText('Broken Lanterns');
 	await expect(count(page)).toHaveText('2 / 14');
 	expect(embeds.at(-1)).toBe('/embed/liveBBBBBBB');
+});
+
+test('sound: on by itself, silent where that is refused, and the choice stays', async ({ page }) => {
+	await cards(page, music);
+	const player = () => page.frames().find((f) => f.url().includes('nocookie'))!.title();
+	const on = page.getByRole('button', { name: 'Sound on' });
+	const off = page.getByRole('button', { name: 'Sound off' });
+	await expect(on).toBeVisible();
+	await expect.poll(player).toBe('1 sound');
+
+	await page.getByRole('button', { name: 'Popular', exact: true }).click(); // refuses
+	await expect(page.getByText('Tap the video to hear it')).toBeVisible();
+	await expect(off).toBeVisible();
+	await expect.poll(player).toBe('1 silent'); // still playing
+
+	await page.getByRole('button', { name: 'Live' }).click();
+	await expect(on).toBeVisible();
+	await on.click();
+	await expect.poll(player).toBe('1 silent');
+	await page.keyboard.press('ArrowRight');
+	await expect(count(page)).toHaveText('2 / 14');
+	await expect.poll(player).toBe('1 silent');
+	await expect(off).toBeVisible();
+	await off.click();
+	await expect.poll(player).toBe('1 sound');
 });
 
 test('a similar act outside the list leads to the filter page', async ({ page }) => {

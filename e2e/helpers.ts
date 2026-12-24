@@ -20,9 +20,24 @@ export const test = base.extend<{ fresh: void }>({
 });
 export { expect };
 
+/** A player that reports as YouTube's does: it plays silently, and pauses when the sound
+ * of a "pop…" video is turned on, as where a browser doesn't allow that. */
+const PLAYER = `<!doctype html><title>player</title><body style="background:#222"><script>
+	let state = 1, muted = true;
+	const tell = () => parent.postMessage(JSON.stringify({ event: 'infoDelivery', info: { playerState: state, muted } }), '*');
+	addEventListener('message', (e) => {
+		const m = JSON.parse(e.data);
+		if (m.func === 'unMute') { muted = false; if (location.pathname.includes('/pop')) state = 2; }
+		if (m.func === 'mute') muted = true;
+		if (m.func === 'playVideo') state = 1;
+		document.title = state + (muted ? ' silent' : ' sound');
+		tell();
+	});
+</script>`;
+
 export async function noYouTube(context: import('@playwright/test').BrowserContext) {
 	await context.route(/^https:\/\/www\.youtube-nocookie\.com\//, (r) =>
-		r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>player</title><body style="background:#222">' })
+		r.fulfill({ contentType: 'text/html', body: PLAYER })
 	);
 	await context.route(/^https:\/\/i\.ytimg\.com\//, (r) =>
 		r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"/>' })
