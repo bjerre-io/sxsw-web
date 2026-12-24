@@ -23,6 +23,7 @@ keeps the app's shell and nothing else.
 | `/crew` | The people you rate together with: make a crew, invite with a link, leave |
 | `/join#<token>` | A join link: who it is from, and joining. Opens signed out; no server sees the token until it is used |
 | `/together` | What the crew rated: agreed, close, split, waiting; settle a split; *Our plan* |
+| `/together/{mode}/{id}?year=` | The card of something the crew rated, and on to the others |
 
 ## Development
 Node 24 and a checkout of [sxsw-mcp](https://github.com/bjerre-io/sxsw-mcp) next to this

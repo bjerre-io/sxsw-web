@@ -169,6 +169,27 @@ test('together: groups, averages, settling, and the plan', async ({ page, browse
 	await open(page, '/together?year=2027&mode=music');
 	await expect(group(page, 'Agreed')).toContainText('rating changed since');
 
+	// The card of any of them, to look again before settling, and on to the next.
+	await group(page, 'Close').getByRole('link', { name: /Broken Lanterns/ }).click();
+	const title = page.getByRole('main').getByRole('heading', { level: 1 });
+	await expect(title).toHaveText('Broken Lanterns');
+	await expect(page.locator('iframe')).toBeVisible();
+	await expect(others(page)).toContainText('Ben Maybe');
+	await expect(count(page)).toHaveText('3 / 4');
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(title).toHaveText('Echo Pharmacy');
+	await expect(page).toHaveURL(new RegExp(`/together/music/${items[0].id}\\?year=2027$`));
+	await page.reload({ waitUntil: 'networkidle' });
+	await expect(title).toHaveText('Echo Pharmacy');
+	await page.keyboard.press('ArrowLeft');
+	await bar(page).getByRole('button', { name: 'Maybe' }).click(); // agrees with Ben now
+	await expect(others(page)).toContainText('Ben Maybe');
+	await page.getByRole('link', { name: 'Back to together' }).click();
+	await expect(group(page, 'Agreed')).toContainText('Broken Lanterns');
+	await rate(page, id['Broken Lanterns'], 'must');
+	await open(page, '/together/music/999999?year=2027');
+	await expect(page).toHaveURL('/together?mode=music&year=2027');
+
 	// The plan: musts, then maybes.
 	await page.getByRole('link', { name: 'Our plan' }).click();
 	await expect(group(page, 'Must').getByRole('listitem')).toContainText(['Amber Transit']);
@@ -183,5 +204,10 @@ test('together: groups, averages, settling, and the plan', async ({ page, browse
 	await ben.getByRole('button', { name: 'Rate the 1 waiting for you' }).click();
 	await expect(count(ben)).toHaveText('1 / 1');
 	await expect(ben.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Echo Pharmacy');
+	// Asked again it is the same list.
+	const first = ben.url();
+	await open(ben, '/together?year=2027&mode=music');
+	await ben.getByRole('button', { name: 'Rate the 1 waiting for you' }).click();
+	await expect(ben).toHaveURL(first);
 	await ben.context().close();
 });

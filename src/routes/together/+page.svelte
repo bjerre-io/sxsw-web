@@ -25,6 +25,7 @@
 	const waiting = $derived(data.items.filter((x) => x.for_you).length);
 	const link = (o: { mode?: string; year?: number | string; plan?: boolean }) =>
 		`/together?mode=${o.mode ?? data.mode}&year=${o.year ?? data.year}${(o.plan ?? data.plan) ? '&view=plan' : ''}`;
+	const card = (it: Shared) => `/together/${data.mode}/${it.id}?year=${data.year}${data.plan ? '&view=plan' : ''}`;
 
 	let busy = $state(false);
 	let error = $state('');
@@ -69,7 +70,7 @@
 
 {#snippet row(it: Shared)}
 	<li>
-		<div class="row"><ItemRow item={it} /></div>
+		<a class="row open" href={card(it)}><ItemRow item={it} /></a>
 		<Opinions look={it} />
 		{#if it.average !== null}
 			<div class="row small">
@@ -127,7 +128,7 @@
 				<h2 class={g.triage}>{g.label} <span class="muted small">{g.items.length}</span></h2>
 				<ol>
 					{#each g.items as it (it.id)}
-						<li><div class="row"><ItemRow item={it} /></div>{#if it.decision}<p class="muted small">Settled{it.decision.note ? `: “${it.decision.note}”` : ''}{it.decision.changed ? ' · rating changed since' : ''}</p>{/if}</li>
+						<li><a class="row open" href={card(it)}><ItemRow item={it} /></a>{#if it.decision}<p class="muted small">Settled{it.decision.note ? `: “${it.decision.note}”` : ''}{it.decision.changed ? ' · rating changed since' : ''}</p>{/if}</li>
 					{/each}
 				</ol>
 			</section>
@@ -153,6 +154,7 @@
 <style>
 	section { display: grid; gap: 0.4rem; grid-template-columns: minmax(0, 1fr); }
 	section li { padding: 0.7rem 0; border-bottom: 1px solid var(--line); display: grid; gap: 0.45rem; grid-template-columns: minmax(0, 1fr); }
+	.open { color: inherit; text-decoration: none; min-height: var(--tap); }
 	.tabs { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 	.tabs a { flex: 1; min-height: var(--tap); display: grid; place-items: center; color: inherit; text-decoration: none; }
 	.tabs a[aria-current='true'] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
