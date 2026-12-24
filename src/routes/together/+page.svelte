@@ -6,6 +6,7 @@
 	import { MODES, modeOf, TRIAGES, type Look, type Shared, type Triage } from '#lib/types.js';
 	import ItemRow from '#lib/components/ItemRow.svelte';
 	import Opinions from '#lib/components/Opinions.svelte';
+	import Star from '#lib/components/Star.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -75,7 +76,7 @@
 		{#if it.average !== null}
 			<div class="row small">
 				<span class="track" role="img" aria-label="Average: {words(it.average)}"><span style:left="{it.average * 50}%"></span></span>
-				<span class="muted">{words(it.average)}{it.stars !== null ? ` · ${it.stars.toFixed(1)}★` : ''}</span>
+				<span class="muted">{words(it.average)}{#if it.stars !== null}{' · '}<Star n={it.stars.toFixed(1)} />{/if}</span>
 			</div>
 		{/if}
 		{#if it.decision || it.group === 'close' || it.group === 'split'}

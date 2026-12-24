@@ -71,6 +71,10 @@ test('pages elsewhere, acts close to it, and rating without moving on', async ({
 	await expect(page.getByRole('link', { name: 'Bandcamp' })).toBeVisible();
 
 	const bar = page.getByRole('group', { name: 'Rating' });
+	await expect(page.getByRole('group', { name: 'Stars' }).locator('svg')).toHaveCount(5); // also before rating
+	await expect(page.getByRole('button', { name: '4 stars' })).toBeDisabled();
+	const top = async (name: string) => (await page.getByRole('group', { name }).boundingBox())!.y;
+	expect(await top('Stars')).toBeLessThan(await top('Rating'));
 	await bar.getByRole('button', { name: 'Must' }).click();
 	await page.getByRole('button', { name: '4 stars' }).click();
 	await page.waitForLoadState('networkidle');
@@ -81,7 +85,7 @@ test('pages elsewhere, acts close to it, and rating without moving on', async ({
 	await expect(title(page)).toHaveText('Glass Orchard');
 	await expect(page.getByText('No clips of Glass Orchard yet.')).toBeVisible();
 	await expect(bar.getByRole('button', { name: 'Must' })).toHaveAttribute('aria-pressed', 'false');
-	await expect(page.getByRole('link', { name: /Kite Republic/ })).toContainText('4★');
+	await expect(page.getByRole('link', { name: /Kite Republic/ })).toContainText('4 stars');
 	await page.getByRole('link', { name: 'Back' }).click();
 	await expect(page).toHaveURL(card);
 	await expect(page.getByRole('group', { name: 'Rating' }).getByRole('button', { name: 'Must' })).toHaveAttribute('aria-pressed', 'true');

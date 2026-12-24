@@ -9,6 +9,7 @@
 	import Player from '#lib/components/Player.svelte';
 	import Opinions from '#lib/components/Opinions.svelte';
 	import Facts from '#lib/components/Facts.svelte';
+	import Star from '#lib/components/Star.svelte';
 
 	type Card = Artist | Film | Speaker;
 	interface Cards {
@@ -284,7 +285,7 @@
 				<div class="row">
 					<div class="stars grow" role="group" aria-label="Stars">
 						{#each [1, 2, 3, 4, 5] as n (n)}
-							<button class="plain" aria-label="{n} {n === 1 ? 'star' : 'stars'}" aria-pressed={rating?.stars === n} disabled={!rating} onclick={() => star(n)}>{n <= (rating?.stars ?? 0) ? '★' : '☆'}</button>
+							<button class="plain" aria-label="{n} {n === 1 ? 'star' : 'stars'}" aria-pressed={rating?.stars === n} disabled={!rating} onclick={() => star(n)}><Star full={n <= (rating?.stars ?? 0)} /></button>
 						{/each}
 					</div>
 					<button onclick={clear} disabled={!rating}>Clear</button>
@@ -301,7 +302,7 @@
 			{#each TRIAGES as t (t.triage)}
 				<button class={['rate', t.triage]} aria-pressed={rating?.triage === t.triage} onclick={() => triage(t.triage)}>{t.label}</button>
 			{/each}
-			<button class="toggle" aria-label="Stars and note" aria-expanded={open} onclick={() => (open ? (flushNote(), (open = false)) : more())}>{rating?.stars ? `${rating.stars}★` : '☆'}{rating?.note ? ' ✎' : ''}</button>
+			<button class="toggle" aria-label="Stars and note" aria-expanded={open} onclick={() => (open ? (flushNote(), (open = false)) : more())}><Star full={!!rating?.stars} n={rating?.stars ?? undefined} />{rating?.note ? ' ✎' : ''}</button>
 		</div>
 		<div class="moves">
 			<button disabled={index === 0} onclick={() => go(index - 1)}><span aria-hidden="true">←</span> Previous</button>

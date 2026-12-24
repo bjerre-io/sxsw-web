@@ -57,14 +57,14 @@ test('a crew: make it, invite, join signed out, and rate without influence', asy
 	await expect(others(ben)).toHaveText(/Ann has rated it\. Rate it to see how\./);
 	expect(await ben.content()).not.toContain('only for me');
 	await bar(ben).getByRole('button', { name: 'Maybe' }).click();
-	await expect(others(ben)).toHaveText(/Ann Must 5★\s*$/);
+	await expect(others(ben)).toHaveText(/Ann Must 5 stars\s*$/);
 	await expect(count(ben)).toHaveText('1 / 3'); // time to read it
 	await expect(count(ben)).toHaveText('2 / 3', { timeout: 4000 });
 	await expect(others(ben)).toHaveText(/Ann hasn't rated it yet/);
 
 	// Clearing hides it again.
 	await ben.getByRole('button', { name: 'Previous' }).click();
-	await expect(others(ben)).toHaveText(/Ann Must 5★\s*$/);
+	await expect(others(ben)).toHaveText(/Ann Must 5 stars\s*$/);
 	await ben.getByRole('button', { name: 'Stars and note' }).click();
 	await ben.getByRole('button', { name: 'Clear' }).click();
 	await expect(others(ben)).toHaveText(/Ann has rated it\. Rate it to see how\./);
@@ -145,7 +145,7 @@ test('together: groups, averages, settling, and the plan', async ({ page, browse
 	await page.getByRole('link', { name: 'Together', exact: true }).click();
 	const group = (p: Page, name: string) => p.getByRole('region', { name, exact: true });
 	await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([/Agreed 1/, /Close 1/, /Split 1/, /Waiting 1/]);
-	await expect(group(page, 'Agreed')).toContainText('must · 4.5★');
+	await expect(group(page, 'Agreed')).toContainText('must · 4.5 stars');
 	await expect(group(page, 'Close').getByRole('img', { name: 'Average: between maybe and must' })).toBeVisible();
 	await expect(group(page, 'Split').getByRole('img', { name: 'Average: maybe' })).toBeVisible();
 	await expect(group(page, 'Waiting').getByRole('img')).toHaveCount(0);

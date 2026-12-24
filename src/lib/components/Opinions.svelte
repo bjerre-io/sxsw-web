@@ -2,6 +2,7 @@
 	// What the others in the crew gave an item. Until the person has rated it themselves
 	// the server only tells who has, so that nobody is influenced.
 	import { TRIAGES, type Look, type Triage } from '#lib/types.js';
+	import Star from '#lib/components/Star.svelte';
 
 	let { look }: { look: Look } = $props();
 	const others = $derived(look.ratings.filter((o) => !o.you));
@@ -13,7 +14,7 @@
 		<li>
 			<strong>{o.name}</strong>
 			{#if o.triage}
-				<span class={['given', o.triage]}>{label(o.triage)}{o.stars ? ` ${o.stars}★` : ''}</span>
+				<span class={['given', o.triage]}>{label(o.triage)}{#if o.stars}{' '}<Star n={o.stars} />{/if}</span>
 				{#if o.note}<span class="muted">“{o.note}”</span>{/if}
 			{:else if o.rated}
 				<span class="muted">has rated it. Rate it to see how.</span>

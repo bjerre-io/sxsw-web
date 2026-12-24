@@ -10,6 +10,7 @@
 	import ItemRow from '#lib/components/ItemRow.svelte';
 	import Opinions from '#lib/components/Opinions.svelte';
 	import Player from '#lib/components/Player.svelte';
+	import Star from '#lib/components/Star.svelte';
 
 	interface Deep {
 		card: Artist;
@@ -144,18 +145,17 @@
 	<div class="inner">
 		{#if problem}<p class="skip small" role="alert">{problem}</p>{/if}
 		{#if look}<Opinions {look} />{/if}
+		<!-- Above the bar, as on the card: the lowest row can end up under an installed app's navigation bar. -->
+		<div class="stars" role="group" aria-label="Stars" title={rating ? undefined : 'Choose must, maybe or skip first'}>
+			{#each [1, 2, 3, 4, 5] as n (n)}
+				<button class="plain" aria-label="{n} {n === 1 ? 'star' : 'stars'}" aria-pressed={rating?.stars === n} disabled={!rating} onclick={() => rate({ stars: rating?.stars === n ? null : n })}><Star full={n <= (rating?.stars ?? 0)} /></button>
+			{/each}
+		</div>
 		<div class="bar" role="group" aria-label="Rating">
 			{#each TRIAGES as t (t.triage)}
 				<button class={['rate', t.triage]} aria-pressed={rating?.triage === t.triage} onclick={() => rate({ triage: t.triage })}>{t.label}</button>
 			{/each}
 		</div>
-		{#if rating}
-			<div class="stars" role="group" aria-label="Stars">
-				{#each [1, 2, 3, 4, 5] as n (n)}
-					<button class="plain" aria-label="{n} {n === 1 ? 'star' : 'stars'}" aria-pressed={rating.stars === n} onclick={() => rate({ stars: rating?.stars === n ? null : n })}>{n <= (rating.stars ?? 0) ? '★' : '☆'}</button>
-				{/each}
-			</div>
-		{/if}
 	</div>
 </footer>
 
