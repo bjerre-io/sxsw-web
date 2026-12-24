@@ -70,6 +70,10 @@
 		{/if}
 	</nav>
 
+	{#if data.facets.showcases}
+		<a class="button" href="/showcases?year={c.year}">Showcases, by what you rated</a>
+	{/if}
+
 	{#if last}
 		<a class="continue row" href="/l/{last.id}/{last.index ?? 1}">
 			<span class="grow">

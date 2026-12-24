@@ -24,6 +24,9 @@ keeps the app's shell and nothing else.
 | `/join#<token>` | A join link: who it is from, and joining. Opens signed out; no server sees the token until it is used |
 | `/together` | What the crew rated: agreed, close, split, waiting; settle a split; *Our plan* |
 | `/act/{id}?from=` | Listen deeper: all clips of an act one after the other, its pages elsewhere, acts close to it |
+| `/showcases?year=&of=` | Showcases by night, ranked by what you, or your crew, rated |
+| `/showcases/{id}?from=` | Who plays it; *Hear the rest*, *Listen again* |
+| `/showcases/{id}/{act}?from=` | The card of an act on it, and on to the others |
 | `/together/{mode}/{id}?year=` | The card of something the crew rated, and on to the others |
 
 ## Development

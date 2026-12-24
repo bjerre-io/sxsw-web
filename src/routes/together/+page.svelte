@@ -3,8 +3,10 @@
 	// that comes out of it.
 	import { goto, refreshAll } from '$app/navigation';
 	import { call } from '#lib/client.js';
+	import { words } from '#lib/show.js';
 	import { MODES, modeOf, TRIAGES, type Look, type Shared, type Triage } from '#lib/types.js';
 	import ItemRow from '#lib/components/ItemRow.svelte';
+	import Track from '#lib/components/Track.svelte';
 	import Opinions from '#lib/components/Opinions.svelte';
 	import Star from '#lib/components/Star.svelte';
 	import type { PageProps } from './$types';
@@ -63,8 +65,6 @@
 			const { id } = await call<{ id: number }>('POST', '/me/together/waiting', { year: data.year, mode: data.mode });
 			await goto(`/l/${id}/1`);
 		});
-	/** An average in words: where it is between skip (0) and must (2). */
-	const words = (a: number) => (a === 2 ? 'must' : a === 1 ? 'maybe' : a === 0 ? 'skip' : a > 1 ? 'between maybe and must' : 'between skip and maybe');
 </script>
 
 <svelte:head><title>Together</title></svelte:head>
@@ -75,7 +75,7 @@
 		<Opinions look={it} />
 		{#if it.average !== null}
 			<div class="row small">
-				<span class="track" role="img" aria-label="Average: {words(it.average)}"><span style:left="{it.average * 50}%"></span></span>
+				<Track value={it.average} />
 				<span class="muted">{words(it.average)}{#if it.stars !== null}{' · '}<Star n={it.stars.toFixed(1)} />{/if}</span>
 			</div>
 		{/if}
@@ -159,8 +159,6 @@
 	.tabs { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 	.tabs a { flex: 1; min-height: var(--tap); display: grid; place-items: center; color: inherit; text-decoration: none; }
 	.tabs a[aria-current='true'] { background: var(--action); color: var(--on-action); font-weight: 600; }
-	.track { position: relative; width: 110px; height: 6px; margin: 0 6px; border-radius: 3px; background: linear-gradient(to right, var(--skip), var(--maybe), var(--must)); }
-	.track span { position: absolute; top: -4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--fg); border: 2px solid var(--bg); }
 	.settle { display: grid; gap: 0.5rem; }
 	.settle button { font-weight: 600; }
 </style>

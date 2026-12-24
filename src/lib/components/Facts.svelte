@@ -10,8 +10,9 @@
 		year,
 		items,
 		go,
-		deeper
-	}: { mode: Mode; card: Artist | Film | Speaker; year: number; items: Item[]; go: (index: number) => void; deeper: string | null } = $props();
+		deeper,
+		here
+	}: { mode: Mode; card: Artist | Film | Speaker; year: number; items: Item[]; go: (index: number) => void; deeper: string | null; here: string } = $props();
 
 	const artist = $derived(mode === 'music' ? (card as Artist) : null);
 	const film = $derived(mode === 'films' ? (card as Film) : null);
@@ -19,12 +20,13 @@
 
 	const dated = (d: { title: string; date: string | null } | null) => d && (d.date ? `${d.title} (${day(d.date)})` : d.title);
 
+	const bills = $derived(artist?.bills ?? []);
 	const rows = $derived.by(() => {
-		const out: [string, string | null | undefined][] = [];
+		const out: [string, string | null | undefined | false][] = [];
 		if (artist) {
 			const { lastfm, deezer } = artist.listening ?? {};
 			out.push(
-				['Showcase', join(artist.showcase?.date && day(artist.showcase.date), artist.showcase?.venue)],
+				['Showcase', !bills.length && join(artist.showcase?.date && day(artist.showcase.date), artist.showcase?.venue)],
 				['Last.fm', lastfm && join(lastfm.listeners != null ? `${num(lastfm.listeners)} listeners` : null, lastfm.plays != null ? `${num(lastfm.plays)} plays` : null)],
 				['Deezer', deezer?.fans != null ? `${num(deezer.fans)} fans` : null],
 				['Sound', artist.sound?.line],
@@ -50,7 +52,7 @@
 				['Upcoming work', dated(speaker.upcoming_work)]
 			);
 		}
-		return out.filter(([, v]) => v);
+		return out.filter((r): r is [string, string] => !!r[1]);
 	});
 
 	const tags = $derived(
@@ -81,8 +83,23 @@
 	<dl>
 		{#each rows as [k, v] (k)}<div><dt>{k}</dt><dd>{v}</dd></div>{/each}
 	</dl>
-{:else if !similar.length && !tags.length}
+{:else if !similar.length && !tags.length && !bills.length}
 	<p class="muted small">Nothing more is known yet.</p>
+{/if}
+
+{#if bills.length}
+	<h2>Playing</h2>
+	<ul class="bills" aria-label="Playing">
+		{#each bills as b (b.id)}
+			<li>
+				<a href="/showcases/{b.id}?from={encodeURIComponent(here)}">
+					<strong>{b.name}</strong>
+					<span class="small">{join(b.date && day(b.date), b.set_time ?? b.start_time, b.venue)}</span>
+					{#if b.others.length}<span class="muted small">with {b.others.join(', ')}</span>{/if}
+				</a>
+			</li>
+		{/each}
+	</ul>
 {/if}
 
 {#if similar.length}
@@ -102,6 +119,8 @@
 	h1 { overflow-wrap: anywhere; }
 	.tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 	.tags li { background: var(--bg2); border-radius: 6px; padding: 0.1rem 0.5rem; font-size: 0.85rem; }
+	.bills { display: grid; gap: 0.4rem; }
+	.bills a { display: grid; gap: 0.1rem; padding: 0.5rem 0.8rem; border: 1px solid var(--line); border-left: 4px solid #ff7a1a; border-radius: var(--radius); background: var(--bg2); color: inherit; text-decoration: none; }
 	dl { margin: 0; display: grid; gap: 0.35rem; }
 	dl div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.6rem; }
 	dt { color: var(--muted); font-size: 0.9rem; }

@@ -67,6 +67,8 @@ export interface Facets {
 	genres: GenreCount[];
 	listed?: GenreCount[];
 	none: number;
+	/** Music: how many showcases have a known lineup. */
+	showcases?: number;
 }
 
 export interface List {
@@ -124,8 +126,35 @@ export interface Artist {
 	sound: { line: string } | null;
 	sound_neighbours: { artist_id: number | null; name: string }[] | null;
 	videos: Video[] | null;
+	/** The showcases it plays, by date. */
+	bills: { id: number; name: string; date: string | null; start_time: string | null; venue: string | null; set_time: string | null; others: string[] }[] | null;
 	/** The act's own pages elsewhere, places to listen first. */
 	links: { site: string; url: string }[] | null;
+}
+
+/** A bill with what it is ranked by (/me/showcases). */
+export interface Showcase {
+	id: number;
+	year: number;
+	name: string;
+	official: boolean;
+	host: string | null;
+	date: string | null;
+	start_time: string | null;
+	end_time: string | null;
+	venue: string | null;
+	address: string | null;
+	url: string | null;
+	/** In the order they play; item is null for one that is not in SXSW's lineup. */
+	acts: { name: string; set_time: string | null; item: Item | null }[];
+	standing: {
+		/** The mean of its best three acts, must 2 to skip 0; null: too few rated. */
+		score: number | null;
+		musts: number;
+		counted: number;
+		acts: number;
+		left_out: number;
+	};
 }
 
 export interface Film {

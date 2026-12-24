@@ -12,6 +12,9 @@ export function day(s: string): string {
 	return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(',', '');
 }
 
+/** An average in words: where it is between skip (0) and must (2). */
+export const words = (a: number) => (a === 2 ? 'must' : a === 1 ? 'maybe' : a === 0 ? 'skip' : a > 1 ? 'between maybe and must' : 'between skip and maybe');
+
 export const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ');
 
 export interface Tab {

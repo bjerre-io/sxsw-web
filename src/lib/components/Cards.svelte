@@ -266,7 +266,7 @@
 		{#if card}
 			{#key card.id}
 				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}<Player videos={(card as Artist).videos} name={card.name} />{:else}<div class="top quiet"><Scene /></div>{/if}{/if}
-				<div class="facts"><Facts mode={mode.mode} {card} year={list.year} {items} {go} deeper={mode.mode === 'music' ? `/act/${card.id}?from=${encodeURIComponent(address(index, item))}` : null} /></div>
+				<div class="facts"><Facts mode={mode.mode} {card} year={list.year} {items} {go} deeper={mode.mode === 'music' ? `/act/${card.id}?from=${encodeURIComponent(address(index, item))}` : null} here={address(index, item)} /></div>
 			{/key}
 		{:else}
 			<div class="facts">
