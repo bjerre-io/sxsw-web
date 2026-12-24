@@ -212,6 +212,12 @@ test('ten in a row without scrolling; staying put can be chosen', async ({ page 
 	await press(page, 'Must').click();
 	await page.waitForTimeout(900);
 	await expect(count(page)).toHaveText('11 / 14');
+	const next = page.getByRole('button', { name: 'Next' });
+	const box = (await next.boundingBox())!;
+	expect(box.y).toBeGreaterThan(844 / 2); // in thumb reach too
+	expect(box.height).toBeGreaterThanOrEqual(44);
+	await next.tap();
+	await expect(count(page)).toHaveText('12 / 14');
 });
 
 test('keys: 1 2 3, s then stars, n for the note', async ({ page }) => {

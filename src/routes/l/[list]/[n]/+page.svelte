@@ -222,9 +222,7 @@
 	<header class="row">
 		<a class="button plain" href="/l/{list.id}" aria-label="Back to the list">‹</a>
 		<span class="grow cut muted small">{list.name}</span>
-		<button class="plain" aria-label="Previous" disabled={index === 0} onclick={() => go(index - 1)}>←</button>
 		<span class="small count" aria-live="polite">{index + 1} / {items.length}</span>
-		<button class="plain" aria-label="Next" disabled={index === items.length - 1} onclick={() => go(index + 1)}>→</button>
 	</header>
 
 	<main bind:this={scroller} ontouchstart={touchStart} ontouchmove={touchMove} ontouchend={touchEnd} ontouchcancel={() => ((from = null), (shift = 0))} style:transform={shift ? `translateX(${shift}px)` : undefined}>
@@ -269,13 +267,17 @@
 			{/each}
 			<button class="toggle" aria-label="Stars and note" aria-expanded={open} onclick={() => (open ? (flushNote(), (open = false)) : more())}>{rating?.stars ? `${rating.stars}★` : '☆'}{rating?.note ? ' ✎' : ''}</button>
 		</div>
+		<div class="moves">
+			<button disabled={index === 0} onclick={() => go(index - 1)}><span aria-hidden="true">←</span> Previous</button>
+			<button disabled={index === items.length - 1} onclick={() => go(index + 1)}>Next <span aria-hidden="true">→</span></button>
+		</div>
 	</footer>
 </div>
 
 <style>
 	.card { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); overflow: hidden; max-width: 900px; margin: 0 auto; }
 	header { padding: env(safe-area-inset-top) max(0.3rem, env(safe-area-inset-right)) 0 max(0.3rem, env(safe-area-inset-left)); gap: 0.2rem; }
-	.count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.count { padding-right: 0.6rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 	main { overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; }
 	.facts { padding: 0.9rem; display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); }
 	footer { padding: 0.5rem max(0.6rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left)); border-top: 1px solid var(--line); background: var(--bg); display: grid; gap: 0.5rem; }
@@ -286,6 +288,7 @@
 	.rate.skip { --c: var(--skip); }
 	.rate { color: var(--c); }
 	.rate[aria-pressed='true'] { background: var(--c); border-color: var(--c); color: var(--bg); }
+	.moves { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
 	.toggle { min-width: 58px; }
 	.more { display: grid; gap: 0.5rem; }
 	.stars { display: flex; }
