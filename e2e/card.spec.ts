@@ -110,6 +110,39 @@ test('sound: on by itself, silent where that is refused, and the choice stays', 
 	await expect.poll(player).toBe('1 sound');
 });
 
+test('a video YouTube stops: the card says so, and offers a way on from there', async ({ page }) => {
+	await cards(page, music);
+	const player = () => page.frames().find((f) => f.url().includes('nocookie'))!;
+	const says = page.getByText('YouTube stopped this video');
+	await expect.poll(() => player().title()).toBe('1 sound');
+	await player().evaluate('currentTime = 53.4; tell()');
+
+	// Passing through "not started" is not stopping.
+	await player().evaluate('state = -1; currentTime = 0; tell(); state = 1; tell()');
+	await page.waitForTimeout(1800);
+	await expect(says).toBeHidden();
+
+	// It repeats itself, and has forgotten the time.
+	await player().evaluate('state = -1; tell(); setInterval(tell, 300)');
+	await expect(says).toBeVisible();
+	const link = page.getByRole('link', { name: 'Open in YouTube' });
+	await expect(link).toHaveAttribute('href', 'https://www.youtube.com/watch?v=sxswAAAAAAA&t=53s');
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+	await page.screenshot({ path: test.info().outputPath('stopped.png') });
+
+	await page.getByRole('button', { name: 'Play again' }).click();
+	await expect(page.locator('iframe')).toHaveAttribute('src', /sxswAAAAAAA\?.*&start=53$/);
+	await expect(says).toBeHidden();
+	await expect.poll(() => player().title()).toBe('1 sound');
+
+	// The next video starts at its beginning, without the notice.
+	await player().evaluate('state = -1; tell()');
+	await expect(says).toBeVisible();
+	await page.getByRole('button', { name: 'Live' }).click();
+	await expect(says).toBeHidden();
+	await expect(page.locator('iframe')).not.toHaveAttribute('src', /start=/);
+});
+
 test('a similar act outside the list leads to the filter page', async ({ page }) => {
 	await cards(page, { year: 2027, mode: 'music', filter: { genre: 'Rock' } });
 	await page.getByRole('main').getByRole('link', { name: 'Echo Pharmacy' }).click();

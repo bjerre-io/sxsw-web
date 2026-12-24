@@ -21,10 +21,11 @@ export const test = base.extend<{ fresh: void }>({
 export { expect };
 
 /** A player that reports as YouTube's does: it plays silently, and pauses when the sound
- * of a "pop…" video is turned on, as where a browser doesn't allow that. */
+ * of a "pop…" video is turned on, as where a browser doesn't allow that. A test can set
+ * its state and time. */
 const PLAYER = `<!doctype html><title>player</title><body style="background:#222"><script>
-	let state = 1, muted = true;
-	const tell = () => parent.postMessage(JSON.stringify({ event: 'infoDelivery', info: { playerState: state, muted } }), '*');
+	let state = 1, muted = true, currentTime = 0;
+	const tell = () => parent.postMessage(JSON.stringify({ event: 'infoDelivery', info: { playerState: state, muted, currentTime } }), '*');
 	addEventListener('message', (e) => {
 		const m = JSON.parse(e.data);
 		if (m.func === 'unMute') { muted = false; if (location.pathname.includes('/pop')) state = 2; }
