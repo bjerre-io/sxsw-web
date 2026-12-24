@@ -197,8 +197,8 @@ export const MODES: { mode: Mode; label: string; one: string; many: string; kind
 ];
 export const modeOf = (m: string | null | undefined) => MODES.find((x) => x.mode === m) ?? MODES[0];
 
-export const TRIAGES: { triage: Triage; label: string; mark: string }[] = [
-	{ triage: 'must', label: 'Must', mark: '✓' },
-	{ triage: 'maybe', label: 'Maybe', mark: '?' },
-	{ triage: 'skip', label: 'Skip', mark: '✕' }
+export const TRIAGES: { triage: Triage; label: string }[] = [
+	{ triage: 'must', label: 'Must' },
+	{ triage: 'maybe', label: 'Maybe' },
+	{ triage: 'skip', label: 'Skip' }
 ];

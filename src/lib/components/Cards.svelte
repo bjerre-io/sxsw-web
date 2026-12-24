@@ -14,6 +14,7 @@
 	import Opinions from '#lib/components/Opinions.svelte';
 	import Facts from '#lib/components/Facts.svelte';
 	import NowPlaying from '#lib/components/NowPlaying.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import Star from '#lib/components/Star.svelte';
 
 	type Card = Artist | Film | Speaker;
@@ -355,11 +356,11 @@
 			{#each TRIAGES as t (t.triage)}
 				<button class={['rate', t.triage]} aria-pressed={rating?.triage === t.triage} onclick={() => triage(t.triage)}>{t.label}</button>
 			{/each}
-			<button class="toggle" aria-label="Stars and note" aria-expanded={open} onclick={() => (open ? (flushNote(), (open = false)) : more())}><Star full={!!rating?.stars} n={rating?.stars ?? undefined} />{rating?.note ? ' ✎' : ''}</button>
+			<button class="toggle" aria-label="Stars and note" aria-expanded={open} onclick={() => (open ? (flushNote(), (open = false)) : more())}><Star full={!!rating?.stars} n={rating?.stars ?? undefined} />{#if rating?.note}<Icon name="note" />{/if}</button>
 		</div>
 		{#if !follow}<div class="moves">
-			<button disabled={index === 0} onclick={() => go(index - 1)}><span aria-hidden="true">←</span> Previous</button>
-			<button disabled={index === items.length - 1} onclick={() => go(index + 1)}>Next <span aria-hidden="true">→</span></button>
+			<button disabled={index === 0} onclick={() => go(index - 1)}><Icon name="left" /> Previous</button>
+			<button disabled={index === items.length - 1} onclick={() => go(index + 1)}>Next <Icon name="right" /></button>
 		</div>{/if}
 	</footer>
 </div>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// One item in a preview or a list: picture, name, what it is, the person's rating.
 	import { TRIAGES, type Item } from '#lib/types.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import Star from '#lib/components/Star.svelte';
 
 	let { item }: { item: Item } = $props();
@@ -18,7 +19,7 @@
 </span>
 {#if mark}
 	<span class="mark {mark.triage}" title={mark.label}>
-		<span aria-hidden="true">{mark.mark}</span><span class="sr">{mark.label}</span>{#if item.rating?.stars}<span class="small" title="{item.rating.stars} stars"><Star n={item.rating.stars} /></span>{/if}
+		<Icon name={mark.triage} /><span class="sr">{mark.label}</span>{#if item.rating?.stars}<span class="small" title="{item.rating.stars} stars"><Star n={item.rating.stars} /></span>{/if}
 	</span>
 {/if}
 

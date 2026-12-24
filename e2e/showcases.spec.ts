@@ -36,6 +36,8 @@ test('from the card to a showcase, through its acts, and back to where it began'
 	await expect(page.locator('.count')).toHaveText('3 / 3');
 	await page.getByRole('link', { name: 'Back to the showcase' }).click();
 	await expect(page.getByText('2 of 3 rated')).toBeVisible();
+	await expect(acts.nth(0).locator('svg[data-icon=must]')).toBeVisible(); // drawn, not characters
+	await expect(acts.nth(1).locator('svg[data-icon=skip]')).toBeVisible();
 
 	// What is left, and what may deserve another listen.
 	await page.getByRole('button', { name: 'Listen again (1)' }).click();

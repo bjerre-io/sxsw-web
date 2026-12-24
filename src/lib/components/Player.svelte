@@ -6,6 +6,7 @@
 	// YouTube sometimes stops a video about a minute in: the player goes black and back to
 	// "not started", without an error. Then the card says so and offers a way on.
 	import { onMount } from 'svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { tabs } from '#lib/show.js';
 	import type { Video } from '#lib/types.js';
 
@@ -163,7 +164,7 @@
 					{/each}
 				{/if}
 			</div>
-			<button class="sound" aria-pressed={!muted} onclick={toggleSound}>{muted ? '🔇' : '🔊'} Sound {muted ? 'off' : 'on'}</button>
+			<button class="sound" aria-pressed={!muted} onclick={toggleSound}><Icon name={muted ? 'muted' : 'sound'} /> Sound {muted ? 'off' : 'on'}</button>
 		</div>
 		{#if stopped}
 			<div class="row stopped" role="status">

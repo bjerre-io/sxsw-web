@@ -6,6 +6,7 @@
 	import { call } from '#lib/client.js';
 	import { moveBefore, moveShown } from '#lib/order.js';
 	import { modeOf, TRIAGES, type Item } from '#lib/types.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import ItemRow from '#lib/components/ItemRow.svelte';
 	import type { PageProps } from './$types';
 
@@ -160,7 +161,7 @@
 			</form>
 		{:else}
 			<h1 class="grow">{name}</h1>
-			<button class="plain" aria-label={what} title={what} onclick={() => ((newName = name), (deleting = false), (renaming = true))}>✎</button>
+			<button class="plain" aria-label={what} title={what} onclick={() => ((newName = name), (deleting = false), (renaming = true))}><Icon name="note" /></button>
 		{/if}
 	</div>
 
@@ -214,7 +215,7 @@
 				<li data-id={it.id} class={{ here: it.id === list.position, lifted: drag?.id === it.id, over: drag && drag.before === it.id && drag.id !== it.id }}>
 					<div class="row">
 						<a class="row grow open" href="/l/{list.id}/{items.indexOf(it) + 1}" aria-current={it.id === list.position ? 'true' : undefined}><ItemRow item={it} /></a>
-						<button class="plain" aria-label="Actions for {it.name}" aria-expanded={opened === it.id} onclick={() => (opened = opened === it.id ? null : it.id)}>⋯</button>
+						<button class="plain" aria-label="Actions for {it.name}" aria-expanded={opened === it.id} onclick={() => (opened = opened === it.id ? null : it.id)}><Icon name="more" /></button>
 						<button
 							class="plain handle"
 							aria-label="Move {it.name}"
@@ -226,7 +227,7 @@
 							oncontextmenu={(e) => e.preventDefault()}
 							onkeydown={(e) => {
 								if (e.key === 'ArrowUp' || e.key === 'ArrowDown') (e.preventDefault(), step(it.id, e.key === 'ArrowUp' ? -1 : 1));
-							}}>≡</button>
+							}}><Icon name="drag" /></button>
 					</div>
 					{#if opened === it.id}
 						<div class="row actions">
