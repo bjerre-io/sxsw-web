@@ -1,14 +1,66 @@
 <script lang="ts">
 	// The armadillo and the bjerre.io otter afloat on the sound water, at the foot of a band.
+	// The otter likes the music: it dives, comes up beside the armadillo and is off with the
+	// headphones. The next time it brings them back. On a tap, and with `alone` once by itself.
+	import { onMount } from 'svelte';
 	import Armadillo from '#lib/components/Armadillo.svelte';
 
+	let { alone = false }: { alone?: boolean } = $props();
 	const wave = (y: number) => `M-1600 ${y} q16 -10 32 0 ${'t32 0 '.repeat(112)} V160 H-1600 Z`;
+
+	type Place = 'home' | 'down' | 'near-down' | 'near';
+	let place: Place = $state('home');
+	let stolen = $state(false);
+	let startled = $state(false);
+	let timers: ReturnType<typeof setTimeout>[] = [];
+	const busy = $derived(place !== 'home');
+
+	function prank() {
+		if (busy) return;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			stolen = !stolen;
+			return;
+		}
+		const steps: [number, () => void][] = [
+			[0, () => (place = 'down')],
+			[380, () => (place = 'near-down')],
+			[750, () => (place = 'near')],
+			[1000, () => (startled = !stolen)],
+			[1500, () => (stolen = !stolen)],
+			[2100, () => (place = 'near-down')],
+			[2480, () => (place = 'down')],
+			[2700, () => (startled = false)],
+			[2850, () => (place = 'home')]
+		];
+		timers = steps.map(([at, f]) => setTimeout(f, at));
+	}
+	onMount(() => {
+		if (alone) {
+			let seen = true;
+			try {
+				seen = !!sessionStorage.getItem('otter');
+				sessionStorage.setItem('otter', '1');
+			} catch {
+				/* private mode: not by itself */
+			}
+			if (!seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+				const first = setTimeout(prank, 2500);
+				return () => (clearTimeout(first), timers.forEach(clearTimeout));
+			}
+		}
+		return () => timers.forEach(clearTimeout);
+	});
 </script>
 
-<svg class="scene" viewBox="0 0 390 96" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-	<g class="bob"><Armadillo x={28} y={15} width={150} /></g>
-	<g class="bob late">
-		<svg x="258" y="2" width="104" height="104" viewBox="24 60 208 208">
+<button type="button" class="scene" aria-label="Tease the otter" onclick={prank}>
+	<svg viewBox="0 0 390 96" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+		<g class={['jump', startled && 'up']}>
+			<g class="bob"><Armadillo x={28} y={15} width={150} bare={stolen} mood={startled ? 'startled' : stolen ? 'sulking' : 'cool'} /></g>
+		</g>
+		{#if startled}<text class="huh" x="106" y="16">?!</text>{/if}
+		<g class={['otter', place]}>
+			<g class="groove">
+				<svg x="258" y="2" width="104" height="104" viewBox="24 60 208 208" overflow="visible">
     <!-- ears -->
     <circle cx="74" cy="90" r="22" fill="#5e4b40"/>
     <circle cx="182" cy="90" r="22" fill="#5e4b40"/>
@@ -55,19 +107,48 @@
       <path d="M172 173 q26 -1 52 6"/>
       <path d="M170 180 q22 6 44 18"/>
     </g>
-		</svg>
-	</g>
-	<path class="water" d={wave(76)} />
-	<path class="deep" d={wave(87)} />
-</svg>
+					{#if stolen}
+						<path d="M52 128 C52 34 204 34 204 128" fill="none" stroke="var(--night)" stroke-width="22" />
+						<path d="M52 128 C52 34 204 34 204 128" fill="none" stroke="#ff2e63" stroke-width="12" />
+						{#each [50, 206] as x (x)}<circle cx={x} cy="132" r="25" fill="var(--night)" /><circle cx={x} cy="132" r="20" fill="#ff2e63" /><circle cx={x} cy="132" r="7" fill="var(--night)" />{/each}
+					{/if}
+				</svg>
+			</g>
+		</g>
+		{#if !busy}
+			<!-- From whoever has the music. Drawn: not every font has notes. -->
+			<g transform="translate({stolen ? 352 : 146} 44)">
+				{#each [0, 1, 2] as n (n)}
+					<g class="note" style:animation-delay="{n * -1.1}s" style:--x="{[10, -8, 18][n]}px"><path d="M0 0a4 3 0 1 1 -1.6 -2.4V-14l8 -2.4v4l-6.4 2z" fill={['#ffd000', '#ff7a1a', '#c3a3ff'][n]} /></g>
+				{/each}
+			</g>
+		{/if}
+		<path class="water" d={wave(76)} />
+		<path class="deep" d={wave(87)} />
+	</svg>
+</button>
 
 <style>
-	.scene { display: block; width: 100%; height: 96px; overflow: visible; }
+	.scene { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; -webkit-tap-highlight-color: transparent; }
+	svg { display: block; }
+	.scene > svg { width: 100%; height: 96px; overflow: visible; }
 	.water { fill: #783d9f; }
 	.deep { fill: var(--night); opacity: 0.55; }
+	.huh { fill: #ffd000; font: 900 22px system-ui, sans-serif; }
+	.down { transform: translate(0, 115px); }
+	.near-down { transform: translate(-84px, 115px); }
+	.near { transform: translate(-84px, 0); }
+	.note { opacity: 0; }
 	@media (prefers-reduced-motion: no-preference) {
+		.otter { transition: transform 0.36s cubic-bezier(0.4, 0, 0.5, 1); }
+		.near, .home { transition-timing-function: cubic-bezier(0.3, 1.6, 0.6, 1); } /* pops up */
+		.jump { transition: transform 0.18s ease-out; }
+		.up { transform: translate(-7px, -9px); }
 		.bob { animation: bob 5s ease-in-out infinite; }
-		.late { animation-delay: -2.2s; }
+		.groove { animation: groove 1.1s ease-in-out infinite; transform-origin: 310px 90px; }
+		.note { animation: note 3.3s linear infinite; }
 	}
 	@keyframes bob { 50% { transform: translateY(4px); } }
+	@keyframes groove { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(2px); } }
+	@keyframes note { 0% { opacity: 0; transform: none; } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -40px) rotate(14deg); } }
 </style>

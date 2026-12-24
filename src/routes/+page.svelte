@@ -58,7 +58,7 @@
 			<h1 class="grow">SXSW</h1>
 			<form method="POST" action="/auth/logout"><button class="plain small muted" title="Signed in as {data.user?.name}">Sign out</button></form>
 		</div>
-		<Scene />
+		<Scene alone />
 	</header>
 
 	<nav class="row together" aria-label="Together">
