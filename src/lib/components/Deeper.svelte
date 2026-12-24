@@ -96,7 +96,7 @@
 
 	{#if now}
 		<section aria-label="Clips">
-			<Player videos={act.videos} name={act.name} deep bind:chosen />
+			<Player act={act.id} videos={act.videos} name={act.name} deep bind:chosen />
 			<ol class="clips">
 				{#each clips as c (c.id)}
 					<li>

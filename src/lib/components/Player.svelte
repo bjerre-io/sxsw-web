@@ -5,13 +5,16 @@
 	// it: then it goes on silent, until the person taps.
 	// YouTube sometimes stops a video about a minute in: the player goes black and back to
 	// "not started", without an error. Then the card says so and offers a way on.
+	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import { remote } from '#lib/remote.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import { page } from '$app/state';
 	import { tabs } from '#lib/show.js';
 	import type { Video } from '#lib/types.js';
 
 	// deep: every clip there is, one after the other; the page around it lists them.
-	let { videos, name, deep = false, chosen = $bindable(null) }: { videos: Video[] | null; name: string; deep?: boolean; chosen?: string | null } = $props();
+	let { videos, act, name, deep = false, chosen = $bindable(null) }: { videos: Video[] | null; act: number; name: string; deep?: boolean; chosen?: string | null } = $props();
 	const all = $derived(tabs(videos, deep));
 	const now = $derived(all.find((t) => t.id === chosen) ?? all[0]);
 	let frame: HTMLIFrameElement | undefined = $state();
@@ -75,6 +78,29 @@
 		again = { id: now.id, at, times: again.times + 1 };
 		stopped = false;
 	}
+
+	// --- On a TV instead: this page is its remote, and silent. ---
+	const FLICK = 500; // somebody going through quickly doesn't send every act to the TV
+	const elsewhere = $derived(!!remote.now && remote.now.video_id !== now?.id && !remote.waiting);
+	$effect(() => {
+		const id = now?.id;
+		if (!remote.tv || !id) return;
+		if (remote.wants(id)) return;
+		const t = setTimeout(() => remote.play(act, id), FLICK);
+		return () => clearTimeout(t);
+	});
+	$effect(() => {
+		if (remote.tv && deep && remote.now?.state === 'ended' && remote.now.video_id === now?.id) playOn();
+	});
+	let finding = $state(false);
+	async function toTV() {
+		finding = true;
+		const tv = await remote.find().catch(() => null);
+		finding = false;
+		if (tv) remote.use(tv);
+		else goto(`/tv?from=${encodeURIComponent(location.pathname + location.search)}`);
+	}
+	const SAYS = { playing: 'Playing', paused: 'Paused', ad: 'An ad first', loading: 'Starting', ended: 'Ended' };
 
 	/** A new player: it reports its state once it has been greeted. */
 	function loaded() {
@@ -151,11 +177,29 @@
 
 {#if now}
 	<div class="player">
+		{#if remote.tv}
+			<div class="tv" role="group" aria-label="On the TV">
+				<p class="row"><Icon name="tv" /><strong class="grow cut">{remote.tv.name}</strong>
+					<span class="small" role="status">{#if remote.error}{:else if remote.waiting || !remote.now}Waiting for the TV…{:else if elsewhere}Something else is on{:else}{SAYS[remote.now.state]}{/if}</span></p>
+				{#if remote.error}<p class="small" role="alert">{remote.error}</p>{/if}
+				<div class="row wrap">
+					{#if remote.error || elsewhere}
+						<button class="primary" onclick={() => remote.play(act, now.id)}>{remote.error ? 'Try again' : 'Play this'}</button>
+					{:else}
+						<button disabled={!remote.now || remote.waiting || remote.now.state === 'ended'} onclick={() => remote.toggle()}>{remote.now?.state === 'paused' ? 'Resume' : 'Pause'}</button>
+					{/if}
+					<button onclick={() => remote.off()}>Play here</button>
+					{#if remote.error}<a class="button" href="https://www.youtube.com/watch?v={now.id}" target="_blank" rel="noopener">Open in YouTube</a>{/if}
+					<a class="button plain more" href="/tv?from={encodeURIComponent(page.url.pathname + page.url.search)}">TVs</a>
+				</div>
+			</div>
+		{:else}
 		<div class="frame">
 			{#key `${now.id} ${again.times}`}
 				<iframe bind:this={frame} onload={loaded} src={src(now.id)} title="{name}: {now.title ?? now.label}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 			{/key}
 		</div>
+		{/if}
 		<div class="row bar">
 			<div class="tabs" role="group" aria-label="Videos">
 				{#if !deep}
@@ -164,16 +208,19 @@
 					{/each}
 				{/if}
 			</div>
+			{#if !remote.tv}
+			<button class="sound" aria-label="Play on a TV" title="Play on a TV" disabled={finding} onclick={toTV}><Icon name="tv" /></button>
 			<button class="sound" aria-pressed={!muted} onclick={toggleSound}><Icon name={muted ? 'muted' : 'sound'} /> Sound {muted ? 'off' : 'on'}</button>
+			{/if}
 		</div>
-		{#if stopped}
+		{#if stopped && !remote.tv}
 			<div class="row stopped" role="status">
 				<span>YouTube stopped this video.</span>
 				<a class="chip" href="https://www.youtube.com/watch?v={now.id}{at ? `&t=${at}s` : ''}" target="_blank" rel="noopener">Open in YouTube</a>
 				<button class="chip" onclick={playAgain}>Play again</button>
 			</div>
 		{/if}
-		{#if refused && !stopped}<p class="muted small hint">This browser starts videos without sound. Tap the video to hear it.</p>{/if}
+		{#if refused && !stopped && !remote.tv}<p class="muted small hint">This browser starts videos without sound. Tap the video to hear it.</p>{/if}
 	</div>
 {/if}
 
@@ -181,6 +228,11 @@
 	/* Never so tall that the facts disappear: on a wide window the width follows. */
 	.frame { aspect-ratio: 16 / 9; width: min(100%, 50dvh * 16 / 9); margin: 0 auto; background: #000; }
 	iframe { width: 100%; height: 100%; border: 0; display: block; }
+	.tv { background: var(--night); color: #fff; padding: 0.9rem; display: grid; gap: 0.6rem; }
+	.tv button:not(.primary), .tv a { color: var(--fg); }
+	.tv .more { color: #fff; padding: 0 0.5rem; margin-left: auto; }
+	.wrap { flex-wrap: wrap; }
+	.tv [role='alert']::first-letter { text-transform: uppercase; }
 	.bar { padding: 0.4rem 0.9rem 0; }
 	.tabs { flex: 1; min-width: 0; display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; }
 	.tabs button { flex: none; }

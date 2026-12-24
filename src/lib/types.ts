@@ -45,6 +45,13 @@ export interface Item {
 
 export type Shared = Item & Look;
 
+/** A paired TV; mine: the person paired it, else somebody in their crew. */
+export interface TV {
+	id: number;
+	name: string;
+	mine: boolean;
+}
+
 /** What the crew listens to together now (/me/crew/session). */
 export interface Session {
 	leader: string;

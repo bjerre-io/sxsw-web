@@ -27,6 +27,7 @@ keeps the app's shell and nothing else.
 | `/showcases?year=&of=` | Showcases by night, ranked by what you, or your crew, rated |
 | `/showcases/{id}?from=` | Who plays it; *Hear the rest*, *Listen again* |
 | `/showcases/{id}/{act}?from=` | The card of an act on it, and on to the others |
+| `/tv?from=` | Pair a TV by its code, choose or forget one |
 | `/follow` | *Listen together*: the card the leader is on, changing with it, silent |
 | `/together/{mode}/{id}?year=` | The card of something the crew rated, and on to the others |
 

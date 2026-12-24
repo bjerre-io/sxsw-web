@@ -314,7 +314,7 @@
 	<main bind:this={scroller} ontouchstart={touchStart} ontouchmove={touchMove} ontouchend={touchEnd} ontouchcancel={() => ((from = null), (shift = 0))} style:transform={shift ? `translateX(${shift}px)` : undefined}>
 		{#if card}
 			{#key card.id}
-				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}{#if follow && !hearHere}<div class="elsewhere"><Scene /><p class="row"><span class="grow">It plays in the room.</span><button onclick={() => (hearHere = true)}>Play here</button></p></div>{:else}<Player videos={(card as Artist).videos} name={card.name} />{/if}{:else}<div class="top quiet"><Scene /></div>{/if}{/if}
+				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}{#if follow && !hearHere}<div class="elsewhere"><Scene /><p class="row"><span class="grow">It plays in the room.</span><button onclick={() => (hearHere = true)}>Play here</button></p></div>{:else}<Player act={card.id} videos={(card as Artist).videos} name={card.name} />{/if}{:else}<div class="top quiet"><Scene /></div>{/if}{/if}
 				<div class="facts"><Facts mode={mode.mode} {card} year={list.year} {items} {go} deeper={mode.mode === 'music' ? `/act/${card.id}?from=${encodeURIComponent(address(index, item))}` : null} here={address(index, item)} more={several && !follow && together.session !== undefined && !leading ? listen : undefined} /></div>
 			{/key}
 		{:else}

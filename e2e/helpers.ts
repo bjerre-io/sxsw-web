@@ -49,6 +49,12 @@ export async function noYouTube(context: import('@playwright/test').BrowserConte
 export const announce = (name: string) =>
 	fetch(`${control}/announce?name=${encodeURIComponent(name)}`, { method: 'POST' });
 
+/** The worker's pretend TV: its code, and what it shows ("video state"). */
+export const tvCode = () => `12345678901${who()}`;
+export async function onTV(off?: boolean) {
+	return (await fetch(`${control}/tv?who=${who()}${off === undefined ? '' : `&off=${off ? 1 : 0}`}`, { method: 'POST' })).text();
+}
+
 /** Opens a page, signing in as the person on the stand-in's page. */
 export async function signIn(page: Page, person: 'Ann' | 'Ben' | 'Kim' | 'Olga' = 'Ann', path = '/') {
 	await page.goto(path);
