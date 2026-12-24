@@ -12,6 +12,7 @@
 	let place: Place = $state('home');
 	let stolen = $state(false);
 	let startled = $state(false);
+	let reaching = $state(false);
 	let timers: ReturnType<typeof setTimeout>[] = [];
 	const busy = $derived(place !== 'home');
 
@@ -24,9 +25,9 @@
 		const steps: [number, () => void][] = [
 			[0, () => (place = 'down')],
 			[380, () => (place = 'near-down')],
-			[750, () => (place = 'near')],
+			[750, () => ((place = 'near'), (reaching = true))],
 			[1000, () => (startled = !stolen)],
-			[1500, () => (stolen = !stolen)],
+			[1500, () => ((stolen = !stolen), (reaching = false))],
 			[2100, () => (place = 'near-down')],
 			[2480, () => (place = 'down')],
 			[2700, () => (startled = false)],
@@ -59,8 +60,21 @@
 		</g>
 		{#if startled}<text class="huh" x="106" y="16">?!</text>{/if}
 		<g class={['otter', place]}>
+			<!-- On its back: tail, feet, belly, and the paws drumming on it. -->
+			<path d="M352 84q16 -2 24 -14" fill="none" stroke="#5e4b40" stroke-width="8" stroke-linecap="round" />
+			{#each [[346, 60], [360, 64]] as [x, y], i (i)}
+				<g class={['foot', i && 'other']} style:transform-origin="{x}px {y + 14}px">
+					<ellipse cx={x} cy={y} rx="6.5" ry="11" transform="rotate(14 {x} {y})" fill="#5e4b40" />
+					<path d="M{x - 1} {y - 7}l-1 6m5 -5l-1 6" stroke="#3e3029" stroke-width="1.4" stroke-linecap="round" />
+				</g>
+			{/each}
+			<ellipse cx="322" cy="82" rx="46" ry="23" fill="#6f5a4c" />
+			<ellipse cx="322" cy="74" rx="31" ry="12" fill="#efe4d6" />
+			{#each [[312, 63], [328, 63]] as [x, y], i (i)}
+				{#if i || !reaching}<ellipse class={['paw', i && 'other']} cx={x} cy={y} rx="7.5" ry="5" fill="#5e4b40" />{/if}
+			{/each}
 			<g class="groove">
-				<svg x="258" y="2" width="104" height="104" viewBox="24 60 208 208" overflow="visible">
+				<svg x="230" y="4" width="88" height="88" viewBox="24 60 208 208" overflow="visible">
     <!-- ears -->
     <circle cx="74" cy="90" r="22" fill="#5e4b40"/>
     <circle cx="182" cy="90" r="22" fill="#5e4b40"/>
@@ -114,10 +128,13 @@
 					{/if}
 				</svg>
 			</g>
+			{#if reaching}
+				<path d="M268 84Q222 34 190 60" fill="none" stroke="#5e4b40" stroke-width="10" stroke-linecap="round" />
+			{/if}
 		</g>
 		{#if !busy}
 			<!-- From whoever has the music. Drawn: not every font has notes. -->
-			<g transform="translate({stolen ? 352 : 146} 44)">
+			<g transform="translate({stolen ? 316 : 146} {stolen ? 34 : 44})">
 				{#each [0, 1, 2] as n (n)}
 					<g class="note" style:animation-delay="{n * -1.1}s" style:--x="{[10, -8, 18][n]}px"><path d="M0 0a4 3 0 1 1 -1.6 -2.4V-14l8 -2.4v4l-6.4 2z" fill={['#ffd000', '#ff7a1a', '#c3a3ff'][n]} /></g>
 				{/each}
@@ -136,19 +153,24 @@
 	.deep { fill: var(--night); opacity: 0.55; }
 	.huh { fill: #ffd000; font: 900 22px system-ui, sans-serif; }
 	.down { transform: translate(0, 115px); }
-	.near-down { transform: translate(-84px, 115px); }
-	.near { transform: translate(-84px, 0); }
+	.near-down { transform: translate(-52px, 115px); }
+	.near { transform: translate(-52px, 0); }
 	.note { opacity: 0; }
 	@media (prefers-reduced-motion: no-preference) {
 		.otter { transition: transform 0.36s cubic-bezier(0.4, 0, 0.5, 1); }
 		.near, .home { transition-timing-function: cubic-bezier(0.3, 1.6, 0.6, 1); } /* pops up */
 		.jump { transition: transform 0.18s ease-out; }
-		.up { transform: translate(-7px, -9px); }
+		.up { transform: translate(-7px, -5px); }
 		.bob { animation: bob 5s ease-in-out infinite; }
-		.groove { animation: groove 1.1s ease-in-out infinite; transform-origin: 310px 90px; }
+		.groove { animation: groove 1.1s ease-in-out infinite; transform-origin: 274px 82px; }
+		.paw { animation: drum 0.55s ease-in-out infinite; }
+		.foot { animation: kick 1.1s ease-in-out infinite; }
+		.other { animation-direction: reverse; }
 		.note { animation: note 3.3s linear infinite; }
 	}
 	@keyframes bob { 50% { transform: translateY(4px); } }
 	@keyframes groove { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(2px); } }
+	@keyframes drum { 50% { transform: translateY(-5px); } }
+	@keyframes kick { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
 	@keyframes note { 0% { opacity: 0; transform: none; } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -40px) rotate(14deg); } }
 </style>
