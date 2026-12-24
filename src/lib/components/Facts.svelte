@@ -2,6 +2,7 @@
 	// What is known about an act, a film or a speaker. Anything missing is left out:
 	// about half the acts have no figures, no style and no video.
 	import { day, join, num } from '#lib/show.js';
+	import type { Snippet } from 'svelte';
 	import type { Artist, Film, Item, Mode, Speaker } from '#lib/types.js';
 
 	let {
@@ -11,8 +12,9 @@
 		items,
 		go,
 		deeper,
-		here
-	}: { mode: Mode; card: Artist | Film | Speaker; year: number; items: Item[]; go: (index: number) => void; deeper: string | null; here: string } = $props();
+		here,
+		more
+	}: { mode: Mode; card: Artist | Film | Speaker; year: number; items: Item[]; go: (index: number) => void; deeper: string | null; here: string; more?: Snippet } = $props();
 
 	const artist = $derived(mode === 'music' ? (card as Artist) : null);
 	const film = $derived(mode === 'films' ? (card as Film) : null);
@@ -73,7 +75,7 @@
 
 <h1>{card.name}</h1>
 {#if line}<p class="muted">{line}</p>{/if}
-{#if deeper}<p><a class="chip" href={deeper}>Listen deeper ›</a></p>{/if}
+{#if deeper || more}<div class="chips">{#if deeper}<a class="chip" href={deeper}>Listen deeper ›</a>{/if}{@render more?.()}</div>{/if}
 
 {#if tags.length}
 	<ul class="tags" aria-label="Tags">{#each tags as t (t)}<li>{t}</li>{/each}</ul>

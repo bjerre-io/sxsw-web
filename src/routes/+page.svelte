@@ -1,13 +1,17 @@
 <script lang="ts">
 	import { afterNavigate, goto } from '$app/navigation';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { fields, pick, query } from '#lib/filter.js';
 	import { MODES, modeOf, type Filter } from '#lib/types.js';
 	import ItemRow from '#lib/components/ItemRow.svelte';
+	import NowPlaying from '#lib/components/NowPlaying.svelte';
+	import { Together } from '#lib/together.svelte.js';
 	import Scene from '#lib/components/Scene.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const together = new Together(() => 15000);
+	onMount(() => (data.crew && data.crew.members.length > 1 ? together.watch() : undefined));
 	const c = $derived(data.choice);
 	const f = $derived(c.filter);
 	const mode = $derived(modeOf(c.mode));
@@ -60,6 +64,8 @@
 		</div>
 		<Scene alone />
 	</header>
+
+	<NowPlaying {together} />
 
 	<nav class="row together" aria-label="Together">
 		{#if data.crew}

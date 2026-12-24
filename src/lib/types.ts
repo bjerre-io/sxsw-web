@@ -45,6 +45,18 @@ export interface Item {
 
 export type Shared = Item & Look;
 
+/** What the crew listens to together now (/me/crew/session). */
+export interface Session {
+	leader: string;
+	you: boolean;
+	year: number;
+	mode: Mode;
+	item: Item;
+	/** How many of the members have rated it. */
+	rated: number;
+	members: number;
+}
+
 export interface Filter {
 	genre?: string;
 	/** A style of the Discogs genre in `genre`. */

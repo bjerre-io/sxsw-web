@@ -2,16 +2,18 @@
 	// One at a time: the card, its rating bar, and moving through a list, or through what
 	// the crew rated. Moving stays on this page (the next card is loaded ahead) and only changes the address.
 	import { goto, refreshAll } from '$app/navigation';
-	import { onMount, tick, untrack } from 'svelte';
+	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { call } from '#lib/client.js';
 	import { Saver } from '#lib/saver.js';
 	import { tabs } from '#lib/show.js';
+	import { isAt, Together, type Place } from '#lib/together.svelte.js';
 	import { modeOf, TRIAGES, type Artist, type Crew, type Film, type Item, type Look, type Mode, type Rating, type Speaker, type Triage } from '#lib/types.js';
 	import Armadillo from '#lib/components/Armadillo.svelte';
 	import Scene from '#lib/components/Scene.svelte';
 	import Player from '#lib/components/Player.svelte';
 	import Opinions from '#lib/components/Opinions.svelte';
 	import Facts from '#lib/components/Facts.svelte';
+	import NowPlaying from '#lib/components/NowPlaying.svelte';
 	import Star from '#lib/components/Star.svelte';
 
 	type Card = Artist | Film | Speaker;
@@ -22,7 +24,21 @@
 		card: Card;
 		crew: Crew | null;
 	}
-	let { data, back, address }: { data: Cards; back: { href: string; label: string }; address: (index: number, item: Item) => string } = $props();
+	let {
+		data,
+		back,
+		address,
+		follow,
+		open = $bindable(false)
+	}: {
+		data: Cards;
+		back: { href: string; label: string };
+		address: (index: number, item: Item) => string;
+		/** On a follower's phone: the session, and what to say of it above the rating. */
+		follow?: { together: Together; strip: Snippet };
+		/** Whether the stars and the note are open. */
+		open?: boolean;
+	} = $props();
 	const list = $derived(data.list);
 	const mode = $derived(modeOf(list.mode));
 	const items = $derived(list.items);
@@ -71,6 +87,7 @@
 		note = items[index].rating?.note ?? '';
 		if (items[index + 1]) fetchCard(items[index + 1].id).catch(() => {});
 		place(items[index].id);
+		if (leading) together.lead(at(items[index].id)); // the others' phones come along
 		look(items[index].id);
 	}
 
@@ -101,6 +118,30 @@
 		// What was asked before a change is not true after it.
 		if (turn(id) === asked) looks[id] = crew;
 	}
+
+	// --- Listening together: the one who leads takes the others along. ---
+	const several = $derived(!!data.crew && data.crew.members.length > 1);
+	const together: Together = untrack(() => follow?.together) ?? new Together(() => (leading ? 2000 : 15000));
+	const leading: boolean = $derived(!follow && !!together.session?.you);
+	const at = (id: number): Place => ({ year: list.year, mode: list.mode, id });
+	let hearHere = $state(false); // a follower's phone is silent until asked, for each act
+	let starting = $state(false);
+	async function lead() {
+		clearTimeout(timer);
+		starting = true;
+		error = '';
+		await together.lead(at(item.id), true).catch((e) => (error = `Not started. ${e instanceof Error ? e.message : e}`));
+		starting = false;
+	}
+	// Somebody rated it meanwhile: who, and once the person has rated it too, how.
+	const rated = $derived(isAt(together.session, at(item.id)) ? together.session!.rated : null);
+	let last: { id: number; rated: number } | null = null;
+	$effect(() => {
+		if (rated === null) return;
+		const id = item.id;
+		if (last?.id === id && last.rated !== rated) untrack(() => look(id));
+		last = { id, rated };
+	});
 
 	// --- Rating ---
 	const savers = new Map<number, Saver>();
@@ -145,7 +186,8 @@
 		clearTimeout(timer);
 		rate({ stars: rating?.stars ?? null, note: rating?.note ?? null, note_shared: rating?.note_shared ?? false, triage: t });
 		// With the stars and the note open the person isn't done with this one.
-		if (advance && !open && index < items.length - 1) timer = setTimeout(() => go(index + 1), others?.ratings.some((o) => o.rated && !o.you) ? READ : PAUSE);
+		// Nor are the others with what plays for all.
+		if (advance && !open && !leading && index < items.length - 1) timer = setTimeout(() => go(index + 1), others?.ratings.some((o) => o.rated && !o.you) ? READ : PAUSE);
 	}
 	function setAdvance(on: boolean) {
 		advance = on;
@@ -157,7 +199,6 @@
 	}
 
 	// --- Stars and note, behind a tap ---
-	let open = $state(false);
 	let note = $state(untrack(() => data.list.items[data.index].rating?.note ?? ''));
 	let noteBox: HTMLTextAreaElement | undefined = $state();
 	let noteTimer: ReturnType<typeof setTimeout> | undefined;
@@ -241,7 +282,10 @@
 		}
 		cards.set(item.id, Promise.resolve(data.card));
 		arrived();
+		// The leader may have come here from elsewhere.
+		const stop = several && !follow ? together.watch(() => leading && !isAt(together.session, at(item.id)) && together.lead(at(item.id))) : undefined;
 		return () => {
+			stop?.();
 			clearTimeout(timer);
 			flushNote();
 			// The page that comes next may have been loaded before the last save arrived.
@@ -254,19 +298,23 @@
 <svelte:head><title>{item.name}</title></svelte:head>
 <svelte:window onkeydown={key} onpagehide={flushNote} />
 
+{#snippet listen()}
+	<button class="chip" disabled={starting} onclick={lead}>{together.session ? 'Play this for all' : 'Listen together'}</button>
+{/snippet}
+
 <div class="card">
 	<header class="row top" style:--done={(index + 1) / items.length}>
 		<a class="button plain" href={back.href} aria-label={back.label}>‹</a>
 		<span class="grow cut muted small">{list.name}</span>
 		<Armadillo width={38} />
-		<span class="small count" aria-live="polite">{index + 1} / {items.length}</span>
+		{#if !follow}<span class="small count" aria-live="polite">{index + 1} / {items.length}</span>{/if}
 	</header>
 
 	<main bind:this={scroller} ontouchstart={touchStart} ontouchmove={touchMove} ontouchend={touchEnd} ontouchcancel={() => ((from = null), (shift = 0))} style:transform={shift ? `translateX(${shift}px)` : undefined}>
 		{#if card}
 			{#key card.id}
-				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}<Player videos={(card as Artist).videos} name={card.name} />{:else}<div class="top quiet"><Scene /></div>{/if}{/if}
-				<div class="facts"><Facts mode={mode.mode} {card} year={list.year} {items} {go} deeper={mode.mode === 'music' ? `/act/${card.id}?from=${encodeURIComponent(address(index, item))}` : null} here={address(index, item)} /></div>
+				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}{#if follow && !hearHere}<div class="elsewhere"><Scene /><p class="row"><span class="grow">It plays in the room.</span><button onclick={() => (hearHere = true)}>Play here</button></p></div>{:else}<Player videos={(card as Artist).videos} name={card.name} />{/if}{:else}<div class="top quiet"><Scene /></div>{/if}{/if}
+				<div class="facts"><Facts mode={mode.mode} {card} year={list.year} {items} {go} deeper={mode.mode === 'music' ? `/act/${card.id}?from=${encodeURIComponent(address(index, item))}` : null} here={address(index, item)} more={several && !follow && together.session !== undefined && !leading ? listen : undefined} /></div>
 			{/key}
 		{:else}
 			<div class="facts">
@@ -282,6 +330,7 @@
 	</main>
 
 	<footer>
+		{#if follow}{@render follow.strip()}{:else if several}<NowPlaying {together} here={isAt(together.session, at(item.id))} />{/if}
 		{#if error}<p class="skip small" role="alert">{error}</p>{/if}
 		{#if open}
 			<div class="more" role="group" aria-label="Stars and note">
@@ -308,17 +357,20 @@
 			{/each}
 			<button class="toggle" aria-label="Stars and note" aria-expanded={open} onclick={() => (open ? (flushNote(), (open = false)) : more())}><Star full={!!rating?.stars} n={rating?.stars ?? undefined} />{rating?.note ? ' ✎' : ''}</button>
 		</div>
-		<div class="moves">
+		{#if !follow}<div class="moves">
 			<button disabled={index === 0} onclick={() => go(index - 1)}><span aria-hidden="true">←</span> Previous</button>
 			<button disabled={index === items.length - 1} onclick={() => go(index + 1)}>Next <span aria-hidden="true">→</span></button>
-		</div>
+		</div>{/if}
 	</footer>
 </div>
 
 <style>
 	.card { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); overflow: hidden; max-width: 900px; margin: 0 auto; }
 	header { padding: env(safe-area-inset-top) max(0.3rem, env(safe-area-inset-right)) 5px max(0.3rem, env(safe-area-inset-left)); gap: 0.2rem; }
-	.quiet { padding-top: 1.4rem; }
+	.quiet, .elsewhere { padding-top: 1.4rem; }
+	.elsewhere { background: var(--night); color: #fff; }
+	.elsewhere p { padding: 0.5rem 0.9rem; }
+	.elsewhere button { color: var(--fg); }
 	.count { padding: 0 0.6rem 0 0.4rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 	main { overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; }
 	.facts { padding: 0.9rem; display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); }
