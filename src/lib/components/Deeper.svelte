@@ -10,6 +10,7 @@
 	import ItemRow from '#lib/components/ItemRow.svelte';
 	import Opinions from '#lib/components/Opinions.svelte';
 	import Armadillo from '#lib/components/Armadillo.svelte';
+	import Press from '#lib/components/Press.svelte';
 	import Player from '#lib/components/Player.svelte';
 	import Star from '#lib/components/Star.svelte';
 
@@ -123,6 +124,8 @@
 	{:else}
 		<p class="muted">No clips of {act.name} yet.</p>
 	{/if}
+
+	<Press act={act.id} full />
 
 	{#if links.length}
 		<section>

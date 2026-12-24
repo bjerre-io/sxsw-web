@@ -4,6 +4,7 @@
 	import { goto, refreshAll } from '$app/navigation';
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { call } from '#lib/client.js';
+	import { research } from '#lib/research.js';
 	import { Saver } from '#lib/saver.js';
 	import { tabs } from '#lib/show.js';
 	import { isAt, Together, type Place } from '#lib/together.svelte.js';
@@ -54,6 +55,7 @@
 			p = call<Card>('GET', `/${mode.path}/${id}`);
 			cards.set(id, p);
 			p.catch(() => cards.delete(id)); // tried again when it is needed
+			if (mode.mode === 'music') research(id); // there when the card is
 		}
 		return p;
 	}

@@ -3,6 +3,7 @@
 	// about half the acts have no figures, no style and no video.
 	import { day, join, num } from '#lib/show.js';
 	import type { Snippet } from 'svelte';
+	import Press from '#lib/components/Press.svelte';
 	import type { Artist, Film, Item, Mode, Speaker } from '#lib/types.js';
 
 	let {
@@ -80,6 +81,8 @@
 {#if tags.length}
 	<ul class="tags" aria-label="Tags">{#each tags as t (t)}<li>{t}</li>{/each}</ul>
 {/if}
+
+{#if artist}<Press act={artist.id} />{/if}
 
 {#if rows.length}
 	<dl>

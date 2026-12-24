@@ -45,6 +45,26 @@ export interface Item {
 
 export type Shared = Item & Look;
 
+/** A page on the web about an act. probable: less sure that it is this act. */
+export interface PressPage {
+	doc_id: number;
+	url: string;
+	kind: string;
+	outlet: string;
+	title: string | null;
+	published: string | null;
+	rating: string | null;
+	match: 'confirmed' | 'probable';
+}
+
+/** What the web says about an act (/artists/{id}/research). */
+export interface Research {
+	/** text: every sentence ends in [n], a citation; null when it is not to be shown. */
+	summary: { text: string | null; status: 'ok' | 'thin' | 'needs_review'; citations: (PressPage & { n: number })[] } | null;
+	pages: { bio: PressPage[]; national: PressPage[]; local: PressPage[]; label: PressPage[] };
+	local_press: boolean;
+}
+
 /** A paired TV; mine: the person paired it, else somebody in their crew. */
 export interface TV {
 	id: number;
