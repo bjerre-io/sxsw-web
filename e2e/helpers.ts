@@ -45,3 +45,24 @@ export async function open(page: Page, path: string) {
 	await page.goto(path);
 	await page.waitForLoadState('networkidle');
 }
+
+/** A call to the API from the page, as its person. */
+export async function api(page: Page, method: string, path: string, body?: unknown) {
+	return page.evaluate(
+		async ([method, path, body]) => {
+			const r = await fetch('/api/v1' + path, { method: method as string, body: body ? JSON.stringify(body) : undefined, headers: { 'content-type': 'application/json' } });
+			const t = await r.text();
+			return t ? JSON.parse(t) : r.status;
+		},
+		[method, path, body] as const
+	);
+}
+
+/** Signs in and makes a list. */
+export async function newList(page: Page, body: object = { year: 2027, mode: 'music', filter: { genre: 'Rock' } }) {
+	if (page.url() === 'about:blank') await signIn(page);
+	await page.waitForLoadState('networkidle');
+	const { id } = await api(page, 'POST', '/me/lists', body);
+	await open(page, `/l/${id}`);
+	return id as number;
+}

@@ -1,30 +1,10 @@
 // T-4, T-5 and T-11 of docver sxsw-web qa/test-plan: a list's preview.
 import type { Page } from '@playwright/test';
-import { announce, expect, noYouTube, open, signIn, test } from './helpers.js';
+import { announce, api, expect, newList, noYouTube, open, signIn, test } from './helpers.js';
 
 const names = (page: Page) => page.getByRole('list', { name: 'Items' }).locator('.name').allTextContents();
 
 const saved = (page: Page) => expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'false');
-
-async function api(page: Page, method: string, path: string, body?: unknown) {
-	return page.evaluate(
-		async ([method, path, body]) => {
-			const r = await fetch('/api/v1' + path, { method: method as string, body: body ? JSON.stringify(body) : undefined, headers: { 'content-type': 'application/json' } });
-			const t = await r.text();
-			return t ? JSON.parse(t) : r.status;
-		},
-		[method, path, body] as const
-	);
-}
-
-/** Signs in and makes a list. */
-async function newList(page: Page, body: object = { year: 2027, mode: 'music', filter: { genre: 'Rock' } }) {
-	if (page.url() === 'about:blank') await signIn(page);
-	await page.waitForLoadState('networkidle');
-	const { id } = await api(page, 'POST', '/me/lists', body);
-	await open(page, `/l/${id}`);
-	return id as number;
-}
 
 /** Drags an item's handle with a finger to just above another item. */
 async function dragAbove(page: Page, item: string, above: string) {

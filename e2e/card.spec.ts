@@ -1,0 +1,209 @@
+// T-6 to T-10 and T-13 of docver sxsw-web qa/test-plan: one at a time.
+import type { Page } from '@playwright/test';
+import { api, expect, newList, noYouTube, open, signIn, test } from './helpers.js';
+
+const count = (page: Page) => page.locator('.count');
+const name = (page: Page) => page.getByRole('main').getByRole('heading', { level: 1 });
+const bar = (page: Page) => page.getByRole('group', { name: 'Rating' });
+const press = (page: Page, label: 'Must' | 'Maybe' | 'Skip') => bar(page).getByRole('button', { name: label });
+const music = { year: 2027, mode: 'music', filter: {} };
+
+async function cards(page: Page, body: object, n = 1) {
+	const id = await newList(page, body);
+	await open(page, `/l/${id}/${n}`);
+	return id;
+}
+
+async function swipe(page: Page, dx: number) {
+	const cdp = await page.context().newCDPSession(page);
+	const y = 640;
+	const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0) =>
+		cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+	const x0 = dx < 0 ? 330 : 60;
+	await send('touchStart', x0);
+	for (let i = 1; i <= 6; i++) await send('touchMove', x0 + (dx * i) / 6);
+	await send('touchEnd');
+}
+
+test('swipe, buttons and arrow keys each move one; the ends stop', async ({ page }) => {
+	await cards(page, { year: 2027, mode: 'music', filter: { genre: 'Rock' } });
+	await expect(count(page)).toHaveText('1 / 3');
+	await expect(page.getByRole('button', { name: 'Previous' })).toBeDisabled();
+	await page.keyboard.press('ArrowLeft');
+	await swipe(page, 200);
+	await expect(count(page)).toHaveText('1 / 3');
+
+	await swipe(page, -200);
+	await expect(count(page)).toHaveText('2 / 3');
+	await expect(name(page)).toHaveText('Broken Lanterns');
+	await expect(page).toHaveURL(/\/2$/);
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(name(page)).toHaveText('Cobalt Choir');
+	await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+	await swipe(page, -200);
+	await page.keyboard.press('ArrowRight');
+	await expect(count(page)).toHaveText('3 / 3');
+	await page.keyboard.press('ArrowLeft');
+	await expect(count(page)).toHaveText('2 / 3');
+	await swipe(page, 200);
+	await expect(count(page)).toHaveText('1 / 3');
+
+	// Back is the list, not every card; it kept the place.
+	await page.keyboard.press('ArrowRight');
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('link', { name: 'Back to the list' }).click();
+	await expect(page.getByRole('link', { name: 'Continue at 2 of 3' })).toBeVisible();
+});
+
+test('an act with videos: tabs in order, the first plays muted, facts per source', async ({ page }) => {
+	const embeds: string[] = [];
+	page.on('request', (r) => r.url().includes('youtube-nocookie') && embeds.push(new URL(r.url()).pathname));
+	await cards(page, music);
+	await expect(name(page)).toHaveText('Amber Transit');
+	const tabs = page.getByRole('group', { name: 'Videos' }).getByRole('button');
+	await expect(tabs).toHaveText(['SXSW', 'Popular', 'Popular 2', 'Live']);
+	await expect(tabs.first()).toHaveAttribute('aria-pressed', 'true');
+	const frame = page.locator('iframe');
+	await expect(frame).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/sxswAAAAAAA\?autoplay=1&mute=1&playsinline=1/);
+	await tabs.nth(3).click();
+	await expect(frame).toHaveAttribute('src', /embed\/liveAAAAAAA/);
+
+	const main = page.getByRole('main');
+	await expect(main).toContainText('Post-Punk · Cork · Ireland');
+	await expect(main).toContainText(/Last\.fm\s*190,000 listeners · 2,900,000 plays/);
+	await expect(main).toContainText(/Deezer\s*4,321 fans/);
+	await expect(main).toContainText('Sat 13 March · Hall B');
+	await expect(main).toContainText('Night Buses (2026)');
+	await expect(page.getByRole('list', { name: 'Tags' }).getByRole('listitem')).toHaveText(['post-punk', 'noisy', 'irish']);
+
+	// The next card's data is there already, its video is not.
+	expect(embeds).toEqual(['/embed/sxswAAAAAAA', '/embed/liveAAAAAAA']);
+	// A similar act in this list opens its card.
+	await main.getByRole('button', { name: 'Broken Lanterns' }).click();
+	await expect(name(page)).toHaveText('Broken Lanterns');
+	await expect(count(page)).toHaveText('2 / 14');
+	expect(embeds.at(-1)).toBe('/embed/liveBBBBBBB');
+});
+
+test('a similar act outside the list leads to the filter page', async ({ page }) => {
+	await cards(page, { year: 2027, mode: 'music', filter: { genre: 'Rock' } });
+	await page.getByRole('main').getByRole('link', { name: 'Echo Pharmacy' }).click();
+	await expect(page.getByRole('region', { name: 'Preview' }).getByRole('listitem')).toContainText('Echo Pharmacy');
+});
+
+test('an act with nothing known, and a very long name', async ({ page }) => {
+	await cards(page, music, 6);
+	await expect(name(page)).toHaveText('Feral Postcards');
+	await expect(page.locator('iframe')).toHaveCount(0);
+	await open(page, page.url().replace(/6$/, '14'));
+	await expect(name(page)).toContainText('Nine Quiet Engines');
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('film and speaker cards', async ({ page }) => {
+	await cards(page, { year: 2027, mode: 'films', filter: {} });
+	await expect(name(page)).toHaveText('Paper Moons');
+	await expect(page.getByRole('main')).toContainText(/Directed by\s*R\. Example/);
+	await expect(page.getByRole('main')).toContainText('World Premiere');
+	await cards(page, { year: 2027, mode: 'speakers', filter: {} });
+	await expect(name(page)).toHaveText('Gail Robot');
+	await expect(page.getByRole('main')).toContainText('Hands that help · Keynote');
+	await expect(page.getByRole('main')).toContainText('A second book (2028)');
+	await press(page, 'Skip').click();
+	await expect(name(page)).toHaveText('Hugo Panel');
+});
+
+test('rate with stars and a note, change it, clear it; nobody else sees it', async ({ page, browser }) => {
+	const id = await cards(page, music);
+	const { items } = await api(page, 'GET', `/me/lists/${id}`);
+	const mine = async () => (await api(page, 'GET', '/me/ratings')).ratings.map((r: any) => [r.triage, r.stars, r.note]);
+
+	await page.getByRole('button', { name: 'Stars and note' }).click();
+	await expect(page.getByRole('button', { name: '4 stars' })).toBeDisabled();
+	await press(page, 'Must').click();
+	await page.getByRole('button', { name: '4 stars' }).click();
+	await page.getByRole('textbox', { name: 'Note' }).fill('Front row');
+	await expect.poll(mine).toEqual([['must', 4, 'Front row']]);
+	await expect(count(page)).toHaveText('1 / 14'); // open: it doesn't move on
+
+	// Another device has it; another person does not.
+	const other = await browser.newContext({ baseURL: process.env.BASE_URL });
+	await noYouTube(other);
+	const phone = await other.newPage();
+	await signIn(phone, 'Ann', `/l/${id}/1`);
+	await expect(press(phone, 'Must')).toHaveAttribute('aria-pressed', 'true');
+	await other.clearCookies();
+	await signIn(phone, 'Ben');
+	expect((await api(phone, 'GET', '/items?year=2027&mode=music')).items.find((x: any) => x.id === items[0].id).rating).toBeNull();
+	await other.close();
+
+	await press(page, 'Maybe').click();
+	await expect.poll(mine).toEqual([['maybe', 4, 'Front row']]);
+	await page.getByRole('button', { name: 'Clear' }).click();
+	await expect.poll(mine).toEqual([]);
+	await expect(press(page, 'Maybe')).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('');
+});
+
+test('a rating that is not saved shows an error and goes back', async ({ page }) => {
+	await cards(page, music);
+	await press(page, 'Maybe').click();
+	await expect(count(page)).toHaveText('2 / 14');
+	await page.keyboard.press('ArrowLeft');
+	await page.route('**/api/v1/me/ratings/**', (r) => r.fulfill({ status: 502, body: 'down' }));
+	await press(page, 'Must').click();
+	await expect(page.getByRole('alert')).toContainText('Amber Transit: not saved.');
+	await page.getByRole('button', { name: 'Previous' }).click();
+	await expect(press(page, 'Maybe')).toHaveAttribute('aria-pressed', 'true');
+	await expect(press(page, 'Must')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('back to the list while a rating is still on its way: the list shows it', async ({ page }) => {
+	await cards(page, music);
+	await page.route('**/api/v1/me/ratings/**', async (r) => (await new Promise((ok) => setTimeout(ok, 700)), r.continue()));
+	await press(page, 'Must').click();
+	await page.getByRole('link', { name: 'Back to the list' }).click();
+	await expect(page.getByRole('link', { name: 'Must 1' })).toBeVisible();
+});
+
+test('ten in a row without scrolling; staying put can be chosen', async ({ page }) => {
+	await cards(page, music);
+	for (let i = 1; i <= 10; i++) {
+		await expect(count(page)).toHaveText(`${i} / 14`);
+		const b = press(page, (['Must', 'Maybe', 'Skip'] as const)[i % 3]);
+		const box = (await b.boundingBox())!;
+		expect(box.y).toBeGreaterThan(844 / 2); // in thumb reach
+		expect(box.y + box.height).toBeLessThanOrEqual(844);
+		expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+		await b.tap();
+	}
+	await expect(count(page)).toHaveText('11 / 14');
+	expect(await page.evaluate(() => scrollY)).toBe(0);
+	await expect.poll(async () => (await api(page, 'GET', '/me/ratings')).ratings.length).toBe(10);
+
+	await page.getByRole('button', { name: 'Stars and note' }).click();
+	await page.getByRole('checkbox').uncheck();
+	await page.getByRole('button', { name: 'Stars and note' }).click();
+	await press(page, 'Must').click();
+	await page.waitForTimeout(900);
+	await expect(count(page)).toHaveText('11 / 14');
+});
+
+test('keys: 1 2 3, s then stars, n for the note', async ({ page }) => {
+	await cards(page, music);
+	await page.keyboard.press('2');
+	await expect(count(page)).toHaveText('2 / 14');
+	await page.keyboard.press('ArrowLeft');
+	await expect(press(page, 'Maybe')).toHaveAttribute('aria-pressed', 'true');
+	const [fg, bg] = await press(page, 'Maybe').evaluate((b) => [getComputedStyle(b).color, getComputedStyle(b).backgroundColor]);
+	expect(fg).not.toBe(bg); // the chosen one can still be read
+	await page.keyboard.press('s');
+	await page.keyboard.press('5');
+	await expect(page.getByRole('button', { name: '5 stars' })).toHaveAttribute('aria-pressed', 'true');
+	await page.keyboard.press('n');
+	await page.keyboard.type('12 bars');
+	await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('12 bars');
+	await page.keyboard.press('Escape');
+	await expect.poll(async () => (await api(page, 'GET', '/me/ratings')).ratings.map((r: any) => [r.triage, r.stars, r.note])).toEqual([['maybe', 5, '12 bars']]);
+	await expect(count(page)).toHaveText('1 / 14');
+});
