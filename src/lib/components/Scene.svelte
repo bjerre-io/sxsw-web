@@ -56,9 +56,23 @@
 <button type="button" class="scene" aria-label="Tease the otter" onclick={prank}>
 	<svg viewBox="0 0 390 96" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
 		<g class={['jump', startled && 'up']}>
-			<g class="bob"><Armadillo x={28} y={15} width={150} bare={stolen} mood={startled ? 'startled' : stolen ? 'sulking' : 'cool'} /></g>
+			<g class="bob">
+				<!-- Its floatie: a blown-up saguaro, valve and all. -->
+				<g fill="none" stroke-linecap="round">
+					<path d="M8 40V50Q8 57 16 57H22M38 32V42Q38 49 30 49H22M22 80V24" stroke="#1f7d4f" stroke-width="14" />
+					<path d="M8 40V50Q8 57 16 57H22M38 32V42Q38 49 30 49H22M22 80V24" stroke="#35b273" stroke-width="11" />
+					<path d="M19 26V66M6 41V49M36 33V41" stroke="#8fe3b4" stroke-width="2" />
+					<path d="M25 30l3 -1M25 38l3 1M25 64l3 -1M11 42l2 -1M40 38l2 1" stroke="#fff" stroke-width="1.3" />
+				</g>
+				{#each [0, 72, 144, 216, 288] as turn (turn)}<ellipse cx="22" cy="11" rx="3" ry="4.6" fill="#ff6d90" transform="rotate({turn} 22 15)" />{/each}
+				<circle cx="22" cy="15" r="2.6" fill="#ffd000" />
+				<rect x="8" y="65" width="186" height="26" rx="13" fill="#35b273" stroke="#1f7d4f" stroke-width="1.5" />
+				<path d="M20 69.5H182" stroke="#8fe3b4" stroke-width="2.5" stroke-linecap="round" />
+				<path d="M34 74l3 3M62 73l-3 3M92 74l3 3M122 73l-3 3M152 74l3 3M176 73l-3 3" stroke="#fff" stroke-width="1.4" stroke-linecap="round" />
+				<Armadillo x={32} y={-3} width={150} bare={stolen} mood={startled ? 'startled' : stolen ? 'sulking' : 'cool'} />
+			</g>
 		</g>
-		{#if startled}<text class="huh" x="106" y="16">?!</text>{/if}
+		{#if startled}<text class="huh" x="100" y="4">?!</text>{/if}
 		<g class={['otter', place]}>
 			<!-- On its back: tail, feet, belly, and the paws drumming on it. -->
 			<path d="M352 84q16 -2 24 -14" fill="none" stroke="#5e4b40" stroke-width="8" stroke-linecap="round" />
@@ -129,13 +143,13 @@
 				</svg>
 			</g>
 			{#if reaching}
-				<path d="M254 81Q236 80 218 65" fill="none" stroke="#5e4b40" stroke-width="12" stroke-linecap="round" />
-				<circle cx="217" cy="64" r="7.5" fill="#5e4b40" />
+				<path d="M256 78Q236 76 219 53" fill="none" stroke="#5e4b40" stroke-width="12" stroke-linecap="round" />
+				<circle cx="218" cy="52" r="7.5" fill="#5e4b40" />
 			{/if}
 		</g>
 		{#if !busy}
 			<!-- From whoever has the music. Drawn: not every font has notes. -->
-			<g transform="translate({stolen ? 316 : 146} {stolen ? 34 : 44})">
+			<g transform="translate({stolen ? 316 : 150} {stolen ? 34 : 28})">
 				{#each [0, 1, 2] as n (n)}
 					<g class="note" style:animation-delay="{n * -1.1}s" style:--x="{[10, -8, 18][n]}px"><path d="M0 0a4 3 0 1 1 -1.6 -2.4V-14l8 -2.4v4l-6.4 2z" fill={['#ffd000', '#ff7a1a', '#c3a3ff'][n]} /></g>
 				{/each}
@@ -149,7 +163,7 @@
 <style>
 	.scene { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; -webkit-tap-highlight-color: transparent; }
 	svg { display: block; }
-	.scene > svg { width: 100%; height: 96px; overflow: visible; }
+	.scene > svg { width: 100%; height: 104px; overflow: visible; }
 	.water { fill: #783d9f; }
 	.deep { fill: var(--night); opacity: 0.55; }
 	.huh { fill: #ffd000; font: 900 22px system-ui, sans-serif; }
