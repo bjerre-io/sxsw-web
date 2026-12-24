@@ -68,8 +68,8 @@
 					<path d="M{x - 1} {y - 7}l-1 6m5 -5l-1 6" stroke="#3e3029" stroke-width="1.4" stroke-linecap="round" />
 				</g>
 			{/each}
-			<ellipse cx="322" cy="82" rx="46" ry="23" fill="#6f5a4c" />
-			<ellipse cx="322" cy="74" rx="31" ry="12" fill="#efe4d6" />
+			<path d="M244 104C244 74 254 56 280 56C318 54 356 58 368 84L370 104Z" fill="#6f5a4c" />
+			<path d="M262 104C262 80 270 62 286 62C322 59 346 64 352 78C346 88 310 88 296 104Z" fill="#efe4d6" />
 			{#each [[312, 63], [328, 63]] as [x, y], i (i)}
 				{#if i || !reaching}<ellipse class={['paw', i && 'other']} cx={x} cy={y} rx="7.5" ry="5" fill="#5e4b40" />{/if}
 			{/each}
@@ -129,7 +129,8 @@
 				</svg>
 			</g>
 			{#if reaching}
-				<path d="M268 84Q222 34 190 60" fill="none" stroke="#5e4b40" stroke-width="10" stroke-linecap="round" />
+				<path d="M254 81Q236 80 218 65" fill="none" stroke="#5e4b40" stroke-width="12" stroke-linecap="round" />
+				<circle cx="217" cy="64" r="7.5" fill="#5e4b40" />
 			{/if}
 		</g>
 		{#if !busy}
@@ -153,8 +154,8 @@
 	.deep { fill: var(--night); opacity: 0.55; }
 	.huh { fill: #ffd000; font: 900 22px system-ui, sans-serif; }
 	.down { transform: translate(0, 115px); }
-	.near-down { transform: translate(-52px, 115px); }
-	.near { transform: translate(-52px, 0); }
+	.near-down { transform: translate(-72px, 115px); }
+	.near { transform: translate(-72px, 0); }
 	.note { opacity: 0; }
 	@media (prefers-reduced-motion: no-preference) {
 		.otter { transition: transform 0.36s cubic-bezier(0.4, 0, 0.5, 1); }
