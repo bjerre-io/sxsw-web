@@ -13,6 +13,7 @@ export default defineConfig({
 		viewport: { width: 390, height: 844 },
 		isMobile: true,
 		hasTouch: true,
+		serviceWorkers: 'block', // only installable.spec.ts tests it
 		launchOptions: { executablePath: process.env.CHROMIUM || undefined },
 		trace: 'retain-on-failure'
 	}
