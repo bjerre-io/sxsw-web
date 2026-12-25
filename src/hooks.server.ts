@@ -1,8 +1,8 @@
-import { redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { env } from '#lib/server/env.js';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { readSession, writeSession, clearSession } from '#lib/server/session.js';
-import { NotAllowed, refresh } from '#lib/server/oidc.js';
+import { NotAllowed, Refused, refresh } from '#lib/server/oidc.js';
 
 // Only sign-in itself works without signing in.
 const open = (p: string) => p.startsWith('/auth/');
@@ -24,11 +24,25 @@ export const handle: Handle = async ({ event, resolve }) => {
 				await writeSession(event.cookies, env.SESSION_KEY, s, secure);
 			} catch (e) {
 				if (!(e instanceof NotAllowed)) console.warn('refresh', e instanceof Error ? e.message : e);
-				s = null;
-				// A card's calls run side by side: another one may just have refreshed and
-				// used this refresh token up. So an API call leaves the cookie alone (the
-				// browser tries again, #lib/client.ts), and only a page load signs out.
-				if (!path.startsWith('/api/')) clearSession(event.cookies, secure);
+				if (e instanceof NotAllowed) {
+					clearSession(event.cookies, secure);
+					s = null;
+				} else if (e instanceof Refused) {
+					// Not signed out for good: a call next to this one may just have refreshed
+					// and used this refresh token up. The cookie stays, since clearing it could
+					// clear the new one: an API call is tried again (#lib/client.ts), and a page
+					// goes by way of /auth/login, which sends back whoever has a session by then.
+					s = null;
+				} else if (s.exp > Date.now() / 1000) {
+					// The issuer can't be reached, but the access token still lasts for this request.
+				} else if (either(path)) {
+					s = null;
+				} else {
+					// The issuer can't be reached: that says nothing about the session.
+					const message = "Sign-in can't be reached just now. Try again in a moment.";
+					if (path.startsWith('/api/')) return Response.json({ error: 'unavailable', error_description: message }, { status: 503 });
+					throw error(503, message);
+				}
 			}
 		}
 		if (!s && !either(path)) {

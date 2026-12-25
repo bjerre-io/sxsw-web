@@ -15,14 +15,17 @@ interface Discovery {
 let discovery: Promise<Discovery> | null = null;
 let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
 
+/** The issuer's settings, fetched once; after a failure, of any kind, the next call tries again. */
 export function discover(env: Env): Promise<Discovery> {
-	discovery ??= fetch(env.ISSUER.replace(/\/?$/, '/') + '.well-known/openid-configuration').then(async (r) => {
-		if (!r.ok) {
+	discovery ??= fetch(env.ISSUER.replace(/\/?$/, '/') + '.well-known/openid-configuration')
+		.then((r) => {
+			if (!r.ok) throw new Error(`OIDC discovery: ${r.status}`);
+			return r.json() as Promise<Discovery>;
+		})
+		.catch((e) => {
 			discovery = null;
-			throw new Error(`OIDC discovery: ${r.status}`);
-		}
-		return r.json() as Promise<Discovery>;
-	});
+			throw e;
+		});
 	return discovery;
 }
 
@@ -68,10 +71,14 @@ async function tokenRequest(env: Env, body: Record<string, string>): Promise<Tok
 		},
 		body: new URLSearchParams(body)
 	});
+	// 429 is "later", not "no".
+	if (r.status >= 400 && r.status < 500 && r.status !== 429) throw new Refused(`token endpoint: ${r.status}`);
 	if (!r.ok) throw new Error(`token endpoint: ${r.status}`);
 	return r.json();
 }
 
+/** The issuer answered, and said no: the refresh token is used up, expired or withdrawn. */
+export class Refused extends Error {}
 export class NotAllowed extends Error {}
 
 function userFrom(env: Env, claims: Record<string, unknown>): User {
@@ -115,7 +122,7 @@ export async function finish(env: Env, code: string, verifier: string, nonce: st
 
 /** A new access token from the refresh token; the user's groups are read again. */
 export async function refresh(env: Env, s: Session): Promise<Session> {
-	if (!s.refresh) throw new Error('no refresh token');
+	if (!s.refresh) throw new Refused('no refresh token');
 	const t = await tokenRequest(env, { grant_type: 'refresh_token', refresh_token: s.refresh });
 	let user = s.user;
 	if (t.id_token) user = userFrom(env, decodeJwt(t.id_token)); // fresh from the token endpoint over TLS

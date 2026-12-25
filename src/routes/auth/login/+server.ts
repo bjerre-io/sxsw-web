@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { env } from '#lib/server/env.js';
 import { authorizeURL } from '#lib/server/oidc.js';
-import { random, seal } from '#lib/server/session.js';
+import { random, readSession, seal } from '#lib/server/session.js';
 import type { RequestHandler } from './$types';
 
 // Starts sign-in. state, nonce, the PKCE verifier and where to go back to are kept in
@@ -9,6 +9,9 @@ import type { RequestHandler } from './$types';
 export const GET: RequestHandler = async ({ url, cookies }) => {
 	let next = url.searchParams.get('next') ?? '/';
 	if (!/^\/(?![/\\])/.test(next)) next = '/'; // this app's own pages only
+	// A page that lost the race to renew the session (hooks.server.ts): it is there now.
+	const s = await readSession(cookies, env.SESSION_KEY);
+	if (s && s.exp - 60 > Date.now() / 1000) throw redirect(303, next);
 	const flow = { state: random(), nonce: random(), verifier: random(48), next };
 	cookies.set('sxsw_oidc', await seal(flow, env.SESSION_KEY, 600), {
 		path: '/auth',
