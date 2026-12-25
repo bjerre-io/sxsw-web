@@ -46,7 +46,7 @@
 			const list = await call<FullList>('GET', `/me/lists/${l.id}`);
 			const n = Math.min(list.index ?? 1, list.items.length);
 			if (!n) throw new Error('There is nothing on this list.');
-			await together.lead({ year: list.year, mode: list.mode, id: list.items[n - 1].id }, true);
+			await together.lead({ year: list.year, mode: list.mode, id: list.items[n - 1].id }, list.items.map((x) => x.id), true);
 			await goto(`/l/${l.id}/${n}`);
 		});
 	/** A link opens in the browser, not in the installed app: there it can be pasted. */

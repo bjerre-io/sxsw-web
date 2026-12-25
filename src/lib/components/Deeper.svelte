@@ -4,6 +4,7 @@
 	import { refreshAll } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
 	import { call } from '#lib/client.js';
+	import { remote } from '#lib/remote.svelte.js';
 	import { Saver } from '#lib/saver.js';
 	import { length, tabs } from '#lib/show.js';
 	import type { Artist, Item, Look, Rating } from '#lib/types.js';
@@ -84,6 +85,7 @@
 	function pick(id: string) {
 		chosen = id;
 		asking = false;
+		remote.choose(act.id, id);
 	}
 </script>
 

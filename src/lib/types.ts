@@ -86,6 +86,10 @@ export interface Session {
 	/** How many of the members have rated it. */
 	rated: number;
 	members: number;
+	/** The TV it plays on, null: the leader's phone. On one, anybody can go to the previous or next. */
+	tv: { id: number; name: string } | null;
+	previous: boolean;
+	next: boolean;
 }
 
 /** What fits one of the picks (everything without any), and the keyword as well. */

@@ -14,7 +14,17 @@
 	import type { Video } from '#lib/types.js';
 
 	// deep: every clip there is, one after the other; the page around it lists them.
-	let { videos, act, name, deep = false, chosen = $bindable(null) }: { videos: Video[] | null; act: number; name: string; deep?: boolean; chosen?: string | null } = $props();
+	// follower: the crew's session plays on the TV and somebody else leads. Then here is
+	// whether this act plays on this phone all the same, and to() changes that.
+	let {
+		videos,
+		act,
+		name,
+		deep = false,
+		chosen = $bindable(null),
+		follower
+	}: { videos: Video[] | null; act: number; name: string; deep?: boolean; chosen?: string | null; follower?: { here: boolean; to: (here: boolean) => void } } = $props();
+	const tv = $derived(follower?.here ? null : remote.tv);
 	const all = $derived(tabs(videos, deep));
 	const now = $derived(all.find((t) => t.id === chosen) ?? all[0]);
 	let frame: HTMLIFrameElement | undefined = $state();
@@ -59,10 +69,14 @@
 		}
 	}
 
+	function pick(id: string) {
+		chosen = id;
+		if (tv) remote.choose(act, id);
+	}
 	/** On to the next clip; the last one stays. */
 	function playOn() {
 		const next = all[all.indexOf(now) + 1];
-		if (deep && next) chosen = next.id;
+		if (deep && next) pick(next.id);
 	}
 	/** YouTube won't play this one here: the next, on a card too. */
 	function wontPlay() {
@@ -84,18 +98,26 @@
 
 	// --- On a TV instead: this page is its remote, and silent. ---
 	const FLICK = 500; // somebody going through quickly doesn't send every act to the TV
+	// The crew has the remote too, and this act is on or on its way: the TV says which clip.
+	const told = $derived(remote.shared && remote.act === act);
+	const theirs = $derived(remote.now?.state === 'ad' || !!videos?.some((v) => v.video_id === remote.now?.video_id));
 	// Asked for, or about to be: only after the answer can something else be on.
-	const coming = $derived(remote.waiting || !remote.now || (!!now && remote.now.video_id !== now.id && !remote.wants(now.id)));
-	const elsewhere = $derived(!coming && remote.now?.video_id !== now?.id);
+	const coming = $derived(
+		remote.waiting || (told ? remote.expecting && !theirs : !remote.now || (!!now && remote.now.video_id !== now.id && !remote.wants(now.id)))
+	);
+	const elsewhere = $derived(!coming && (told ? !theirs : remote.now?.video_id !== now?.id));
 	$effect(() => {
 		const id = now?.id;
-		if (!remote.tv || !id) return;
-		if (remote.wants(id)) return;
+		if (!tv || !id || told || remote.wants(id)) return;
 		const t = setTimeout(() => remote.play(act, id), FLICK);
 		return () => clearTimeout(t);
 	});
 	$effect(() => {
-		if (remote.tv && deep && remote.now?.state === 'ended' && remote.now.video_id === now?.id) playOn();
+		const on = remote.now?.video_id;
+		if (tv && told && !remote.waiting && on && all.some((t) => t.id === on)) chosen = on;
+	});
+	$effect(() => {
+		if (tv && deep && remote.now?.state === 'ended' && remote.now.video_id === now?.id) playOn();
 	});
 	// The address as it is now: going from card to card changes it without the page's knowledge.
 	const toTVs = () => goto(`/tv?from=${encodeURIComponent(location.pathname + location.search)}`);
@@ -185,10 +207,10 @@
 
 {#if now}
 	<div class="player">
-		{#if remote.tv}
+		{#if tv}
 			<div class="tv" role="group" aria-label="On the TV">
-				<p class="row"><Icon name="tv" /><strong class="grow cut">{remote.tv.name}</strong>
-					<span class="small" role="status">{#if remote.error}{:else if coming}Waiting for the TV…{:else if elsewhere}Something else is on{:else if remote.now}{SAYS[remote.now.state]}{/if}</span></p>
+				<p class="row"><Icon name="tv" /><strong class="grow cut">{tv.name}</strong>
+					<span class="small" role="status">{#if remote.error}{:else if coming}Waiting for the TV…{:else if elsewhere}{remote.now ? 'Something else is on' : 'The TV reports nothing'}{:else if remote.now}{SAYS[remote.now.state]}{/if}</span></p>
 				{#if remote.error}<p class="small" role="alert">{remote.error}</p>{/if}
 				<div class="row wrap">
 					{#if remote.error || elsewhere}
@@ -196,9 +218,9 @@
 					{:else}
 						<button disabled={coming || remote.now?.state === 'ended'} onclick={() => remote.toggle()}>{remote.now?.state === 'paused' ? 'Resume' : 'Pause'}</button>
 					{/if}
-					<button onclick={() => remote.off()}>Play here</button>
+					<button onclick={() => (follower ? follower.to(true) : remote.off())}>Play here</button>
 					{#if remote.error}<a class="button" href="https://www.youtube.com/watch?v={now.id}" target="_blank" rel="noopener">Open in YouTube</a>{/if}
-					<button class="plain more" onclick={toTVs}>TVs</button>
+					{#if !follower}<button class="plain more" onclick={toTVs}>TVs</button>{/if}
 				</div>
 			</div>
 		{:else}
@@ -212,28 +234,28 @@
 			<div class="tabs" role="group" aria-label="Videos">
 				{#if !deep}
 					{#each all as t (t.id)}
-						<button class="chip" aria-pressed={t.id === now.id} title={t.title} onclick={() => (chosen = t.id)}>{t.label}</button>
+						<button class="chip" aria-pressed={t.id === now.id} title={t.title} onclick={() => pick(t.id)}>{t.label}</button>
 					{/each}
 				{/if}
 			</div>
-			{#if !remote.tv}
-			<button class="sound" aria-label="Play on a TV" title="Play on a TV" disabled={finding} onclick={toTV}><Icon name="tv" /></button>
+			{#if !tv}
+			<button class="sound" aria-label="Play on a TV" title="Play on a TV" disabled={finding} onclick={() => (follower ? follower.to(false) : toTV())}><Icon name="tv" /></button>
 			<button class="sound" aria-pressed={!muted} onclick={toggleSound}><Icon name={muted ? 'muted' : 'sound'} /> Sound {muted ? 'off' : 'on'}</button>
 			{/if}
 		</div>
-		{#if barred.includes(now.id) && !remote.tv}
+		{#if barred.includes(now.id) && !tv}
 			<div class="row stopped" role="status">
 				<span>YouTube doesn't play this one here.</span>
 				<a class="chip" href="https://www.youtube.com/watch?v={now.id}" target="_blank" rel="noopener">Open in YouTube</a>
 			</div>
-		{:else if stopped && !remote.tv}
+		{:else if stopped && !tv}
 			<div class="row stopped" role="status">
 				<span>YouTube stopped this video.</span>
 				<a class="chip" href="https://www.youtube.com/watch?v={now.id}{at ? `&t=${at}s` : ''}" target="_blank" rel="noopener">Open in YouTube</a>
 				<button class="chip" onclick={playAgain}>Play again</button>
 			</div>
 		{/if}
-		{#if refused && !stopped && !remote.tv}<p class="muted small hint">This browser starts videos without sound. Tap the video to hear it.</p>{/if}
+		{#if refused && !stopped && !tv}<p class="muted small hint">This browser starts videos without sound. Tap the video to hear it.</p>{/if}
 	</div>
 {/if}
 

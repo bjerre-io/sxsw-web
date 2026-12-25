@@ -4,12 +4,13 @@
 	import { beforeNavigate, goto, refreshAll } from '$app/navigation';
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { call } from '#lib/client.js';
-	import { keep, kept } from '#lib/kept.js';
+	import { keep, kept, visit } from '#lib/kept.js';
+	import { remote } from '#lib/remote.svelte.js';
 	import { research } from '#lib/research.js';
 	import { Saver } from '#lib/saver.js';
 	import { tabs } from '#lib/show.js';
 	import { isAt, Together, type Place } from '#lib/together.svelte.js';
-	import { modeOf, TRIAGES, type Artist, type Crew, type Film, type Item, type Look, type Mode, type Rating, type Speaker, type Triage } from '#lib/types.js';
+	import { modeOf, TRIAGES, type Artist, type Crew, type Film, type Item, type Look, type Mode, type Rating, type Session, type Speaker, type Triage } from '#lib/types.js';
 	import Armadillo from '#lib/components/Armadillo.svelte';
 	import Scene from '#lib/components/Scene.svelte';
 	import Player from '#lib/components/Player.svelte';
@@ -46,8 +47,8 @@
 		alone?: Snippet;
 		/** Where the card of an act is that is not among these. */
 		other?: (id: number) => string;
-		/** On a follower's phone: the session, and what to say of it above the rating. */
-		follow?: { together: Together; strip: Snippet };
+		/** On a follower's phone: the session, what to say of it above the rating, and going on for everybody. */
+		follow?: { together: Together; strip: Snippet; step: (by: 1 | -1) => void; stepping: boolean };
 		/** Whether the stars and the note are open. */
 		open?: boolean;
 	} = $props();
@@ -91,7 +92,8 @@
 	let scroller: HTMLElement | undefined = $state();
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	beforeNavigate(() => clearTimeout(timer)); // going on by itself would call off going elsewhere
-	function go(to: number) {
+	/** along: to where somebody else took the crew. */
+	function go(to: number, along = false) {
 		clearTimeout(timer);
 		if (to < 0 || to >= items.length || to === index) return;
 		flushNote();
@@ -100,13 +102,22 @@
 		show(items[to].id);
 		scroller?.scrollTo(0, 0);
 		goto(address(to, items[to]), { shallow: true, replace: true });
-		arrived();
+		arrived(along);
 	}
-	function arrived() {
+	const can = (by: 1 | -1): boolean =>
+		follow ? !follow.stepping && !!together.session?.tv && (by > 0 ? together.session.next : together.session.previous) : !!items[index + by];
+	/** Previous and Next. */
+	function step(by: 1 | -1) {
+		if (!can(by)) return;
+		if (follow) follow.step(by);
+		else if (together.gone) come(together.gone); // first to where the others are
+		else go(index + by);
+	}
+	function arrived(along = false) {
 		note = items[index].rating?.note ?? '';
 		if (items[index + 1]) fetchCard(items[index + 1].id).catch(() => {});
 		place(items[index].id);
-		if (leading) together.lead(at(items[index].id)); // the others' phones come along
+		if (leading && !along) together.lead(at(items[index].id), ids); // the others' phones come along
 		look(items[index].id);
 	}
 
@@ -143,15 +154,67 @@
 	const together: Together = untrack(() => follow?.together) ?? new Together(() => (leading ? 2000 : 15000));
 	const leading: boolean = $derived(!follow && !!together.session?.you);
 	const at = (id: number): Place => ({ year: list.year, mode: list.mode, id });
+	const ids = $derived(items.map((x) => x.id));
 	let hearHere = $state(false); // a follower's phone is silent until asked, for each act
+	let hushed: number | null = $state(null); // the act somebody else took the TV over from
+	const silent = $derived(follow ? !hearHere && !remote.shared : hushed === item.id);
+	const follower = $derived(follow && remote.shared ? { here: hearHere, to: (here: boolean) => (hearHere = here) } : undefined);
 	let starting = $state(false);
 	async function lead() {
 		clearTimeout(timer);
 		starting = true;
 		error = '';
-		await together.lead(at(item.id), true).catch((e) => (error = `Not started. ${e instanceof Error ? e.message : e}`));
+		hushed = null;
+		remote.here = false;
+		took = true;
+		await together.lead(at(item.id), ids, true).catch((e) => {
+			took = false;
+			error = `Not started. ${e instanceof Error ? e.message : e}`;
+		});
 		starting = false;
 	}
+	// On a TV the others can go on too (changes/shared-remote.md). Theirs is the way as well:
+	// this phone comes along, once nobody writes on it.
+	function come(s: Session) {
+		together.gone = null;
+		const to = items.findIndex((x) => x.id === s.item.id);
+		if (to < 0 || to === index) return;
+		remote.started(s.item.id);
+		go(to, true);
+	}
+	$effect(() => {
+		const s = together.gone;
+		if (s && leading && !open) untrack(() => come(s));
+	});
+	// Where this phone was with the crew: coming back there is no wish to take them back.
+	const LED = 'led';
+	const spot = (id: number) => `${list.year} ${list.mode} ${id}`;
+	$effect(() => {
+		if (leading && isAt(together.session, at(item.id))) visit.set(LED, spot(item.id));
+	});
+	// The leader's TV is the session's; who takes over does it on the same one, and the phone
+	// of who led before is no remote any more, and silent.
+	let took = false;
+	$effect(() => {
+		const s = together.session;
+		const tv = remote.tv;
+		if (follow || s === undefined) return;
+		untrack(() => {
+			if (!s) remote.alone();
+			else if (!s.you) {
+				// Also when it was this person's own before: the TV is the crew's now.
+				if (remote.shared || (tv && tv.id === s.tv?.id)) (remote.release(), (hushed = item.id));
+			} else if (tv) {
+				if (tv.id !== s.tv?.id) together.onTV({ id: tv.id, name: tv.name });
+				remote.shared = true;
+			} else if (s.tv && remote.here) together.onTV(null);
+			else if (s.tv) {
+				remote.join(s.tv);
+				if (!took) remote.started(s.item.id); // it plays already
+			}
+			if (s?.you) took = false;
+		});
+	});
 	// Somebody rated it meanwhile: who, and once the person has rated it too, how.
 	const rated = $derived(isAt(together.session, at(item.id)) ? together.session!.rated : null);
 	let last: { id: number; rated: number } | null = null;
@@ -267,8 +330,8 @@
 		}
 		if ((e.target as HTMLElement).closest('input, textarea, select')) return;
 		const digit = /^[1-5]$/.test(e.key) ? Number(e.key) : 0;
-		if (e.key === 'ArrowRight') go(index + 1);
-		else if (e.key === 'ArrowLeft') go(index - 1);
+		if (e.key === 'ArrowRight') step(1);
+		else if (e.key === 'ArrowLeft') step(-1);
 		else if (starKey && digit) star(rating?.stars === digit ? null : digit);
 		else if (digit && digit <= 3) triage(TRIAGES[digit - 1].triage);
 		else if (e.key === 'n') more(true);
@@ -295,14 +358,21 @@
 		if (!from) return;
 		const dx = e.touches[0].clientX - from.x;
 		const dy = e.touches[0].clientY - from.y;
-		const end = dx > 0 ? index === 0 : index === items.length - 1;
+		const end = !can(dx > 0 ? -1 : 1);
 		shift = Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5 ? (end ? dx / 5 : dx) : 0;
 	}
 	function touchEnd() {
 		const by = shift;
 		from = null;
 		shift = 0;
-		if (Math.abs(by) > 70) go(index + (by < 0 ? 1 : -1));
+		if (Math.abs(by) > 70) step(by < 0 ? 1 : -1);
+	}
+
+	function join() {
+		const s = together.session;
+		if (!leading || !s) return;
+		if (s.tv && !isAt(s, at(item.id)) && visit.get(LED) === spot(item.id)) come(s);
+		else together.lead(at(item.id), ids);
 	}
 
 	onMount(() => {
@@ -310,7 +380,7 @@
 		cards.set(item.id, Promise.resolve(data.card));
 		arrived();
 		// The leader may have come here from elsewhere.
-		const stop = several && !follow ? together.watch(() => leading && !isAt(together.session, at(item.id)) && together.lead(at(item.id))) : undefined;
+		const stop = several && !follow ? together.watch(join) : undefined;
 		return () => {
 			stop?.();
 			clearTimeout(timer);
@@ -340,7 +410,7 @@
 	<main bind:this={scroller} ontouchstart={touchStart} ontouchmove={touchMove} ontouchend={touchEnd} ontouchcancel={() => ((from = null), (shift = 0))} style:transform={shift ? `translateX(${shift}px)` : undefined}>
 		{#if card}
 			{#key card.id}
-				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}{#if follow && !hearHere}<div class="elsewhere"><Scene /><p class="row"><span class="grow">It plays in the room.</span><button onclick={() => (hearHere = true)}>Play here</button></p></div>{:else}<Player act={card.id} videos={(card as Artist).videos} name={card.name} />{/if}{:else}<div class="top quiet"><Scene /></div>{/if}<Services act={card as Artist} />{/if}
+				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}{#if silent}<div class="elsewhere"><Scene /><p class="row"><span class="grow">It plays in the room.</span><button onclick={() => ((hearHere = true), (hushed = null))}>Play here</button></p></div>{:else}<Player act={card.id} videos={(card as Artist).videos} name={card.name} {follower} />{/if}{:else}<div class="top quiet"><Scene /></div>{/if}<Services act={card as Artist} />{/if}
 				<div class="facts"><Facts mode={mode.mode} {card} {items} {go} {other} deeper={mode.mode === 'music' ? `/act/${card.id}?from=${encodeURIComponent(address(index, item))}` : null} here={address(index, item)} more={several && !follow && together.session !== undefined && !leading ? listen : undefined} /></div>
 			{/key}
 		{:else}
@@ -377,9 +447,9 @@
 		<RatingBar {rating} choose={triage}>
 			<button class="toggle" aria-label="Stars and note" aria-expanded={open} onclick={() => (open ? (flushNote(), (open = false)) : more())}><Star full={!!rating?.stars} n={rating?.stars ?? undefined} />{#if rating?.note}<Icon name="note" />{/if}</button>
 		</RatingBar>
-		{#if alone}{@render alone()}{:else if !follow}<div class="moves">
-			<button disabled={index === 0} onclick={() => go(index - 1)}><Icon name="left" /> Previous</button>
-			{#if index < items.length - 1}<button onclick={() => go(index + 1)}>Next <Icon name="right" /></button>{:else}<a class="button" href={back.href}>Done</a>{/if}
+		{#if alone}{@render alone()}{:else if !follow || together.session?.tv}<div class="moves">
+			<button disabled={!can(-1)} onclick={() => step(-1)}><Icon name="left" /> Previous</button>
+			{#if follow || index < items.length - 1}<button disabled={!can(1)} onclick={() => step(1)}>Next <Icon name="right" /></button>{:else}<a class="button" href={back.href}>Done</a>{/if}
 		</div>{/if}
 	</footer>
 </div>

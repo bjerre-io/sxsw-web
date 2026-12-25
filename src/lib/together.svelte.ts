@@ -16,12 +16,17 @@ export class Together {
 	session: Session | null | undefined = $state.raw(undefined);
 	/** Requests in a row that failed. */
 	lost = $state(0);
+	/** Where somebody else took the crew on a TV while the person leads. */
+	gone: Session | null = $state.raw(null);
 
 	#every: () => number;
 	#timer: ReturnType<typeof setTimeout> | undefined;
 	#on = false;
 	#turn = 0; // one more with every change: what was asked before it is not true after it
-	#next: (Place & { take: boolean }) | null = null;
+	#changing = 0; // changes under way
+	#next: (Place & { take: boolean; queue?: number[] }) | null = null;
+	#at = ''; // the last this phone knows of
+	#sent: number[] | undefined;
 	#moving: Promise<void> | null = null;
 
 	constructor(every: () => number, session?: Session | null) {
@@ -50,7 +55,7 @@ export class Together {
 		const turn = this.#turn;
 		try {
 			const { session } = await call<{ session: Session | null }>('GET', PATH);
-			if (turn === this.#turn) this.session = session;
+			if (turn === this.#turn && !this.#changing) this.#heard(session);
 			this.lost = 0;
 		} catch {
 			this.lost++;
@@ -59,34 +64,76 @@ export class Together {
 		if (this.#on && !document.hidden) this.#timer = setTimeout(() => this.ask(), this.#every());
 	}
 
-	/** Moves the crew to an item; of quick moves only the last is sent. With take the
-	 * person becomes the leader. Rejects only then: a move that fails shows in the session. */
-	lead(p: Place, take = false): Promise<void> {
+	#heard(session: Session | null) {
+		const at = session ? `${session.mode} ${session.item.id}` : '';
+		if (!session?.you) this.gone = null;
+		else if (this.#at && at !== this.#at) this.gone = session;
+		this.#at = at;
+		this.session = session;
+	}
+
+	async #change<T = void>(method: string, path: string, body?: unknown): Promise<T> {
 		this.#turn++;
-		this.#next = { ...p, take: take || !!this.#next?.take };
+		this.#changing++;
+		try {
+			return await call<T>(method, path, body);
+		} finally {
+			this.#turn++;
+			this.#changing--;
+		}
+	}
+
+	/** Moves the crew to an item; of quick moves only the last is sent. With take the
+	 * person becomes the leader. Rejects only then: a move that fails shows in the session.
+	 * queue: what the person goes through, for the crew's previous and next on a TV. */
+	lead(p: Place, queue?: number[], take = false): Promise<void> {
+		this.#turn++;
+		this.gone = null;
+		this.#next = { ...p, queue, take: take || !!this.#next?.take };
 		return (this.#moving ??= this.#move().finally(() => (this.#moving = null)));
 	}
 	async #move() {
 		while (this.#next) {
-			const { year, mode, id, take } = this.#next;
+			const { year, mode, id, take, queue } = this.#next;
 			this.#next = null;
 			try {
-				await call('PUT', PATH, { year, mode, item_id: id, take });
+				await this.#change('PUT', PATH, { year, mode, item_id: id, take, queue: take || queue !== this.#sent ? queue : undefined });
+				this.#sent = queue;
+				this.#at = `${mode} ${id}`;
 			} catch (e) {
 				if (take) throw e;
 				if (!(e instanceof ApiError && e.status === 409)) this.lost++;
 			}
-			this.#turn++;
 		}
 		await this.ask();
 	}
 
+	/** Puts the session the person leads on a TV, or back on the phone. One that fails shows
+	 * in the session when it is asked for next. */
+	async onTV(tv: Session['tv']): Promise<void> {
+		if (!this.session) return;
+		this.session = { ...this.session, tv };
+		await this.#change('PUT', `${PATH}/tv`, { tv_id: tv?.id ?? null }).catch(() => {});
+	}
+
+	/** Goes to the previous or next one from the item in sight, for everybody. moved hears of it
+	 * before the page does; it doesn't when somebody else was faster, or there is none. */
+	async step(to: 'previous' | 'next', from: number, moved: (s: Session) => void): Promise<void> {
+		try {
+			const { session } = await this.#change<{ session: Session }>('POST', `${PATH}/move`, { to, from });
+			moved(session);
+			this.#at = '';
+			this.#heard(session);
+		} catch (e) {
+			if (!(e instanceof ApiError && e.status === 409)) throw e;
+			await this.ask();
+		}
+	}
+
 	async end(): Promise<void> {
-		this.#turn++;
-		await call('DELETE', PATH).catch((e) => {
+		await this.#change('DELETE', PATH).catch((e) => {
 			if (!(e instanceof ApiError && e.status === 409)) throw e; // somebody else leads now
 		});
-		this.#turn++;
 		await this.ask();
 	}
 }
