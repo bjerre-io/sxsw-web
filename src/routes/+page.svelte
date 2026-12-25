@@ -1,8 +1,13 @@
+<script module lang="ts">
+	// Where the page was left for a card, to be there again on coming back.
+	let left = { address: '', y: 0 };
+</script>
+
 <script lang="ts">
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
-	import { fields, pick, query } from '#lib/filter.js';
-	import { MODES, modeOf, type Filter } from '#lib/types.js';
+	import { fields, has, listOf, query, toggle, toggleStyle } from '#lib/filter.js';
+	import { MODES, modeOf, type Pick } from '#lib/types.js';
 	import ItemRow from '#lib/components/ItemRow.svelte';
 	import NowPlaying from '#lib/components/NowPlaying.svelte';
 	import { Together } from '#lib/together.svelte.js';
@@ -13,7 +18,9 @@
 	const together = new Together(() => 15000);
 	onMount(() => (data.crew && data.crew.members.length > 1 ? together.watch() : undefined));
 	const c = $derived(data.choice);
-	const f = $derived(c.filter);
+	// What is chosen, from the tap on: the next chip counts with it, also when the answer
+	// to the one before isn't there yet.
+	let picks = $derived(c.filter.picks ?? []);
 	const mode = $derived(modeOf(c.mode));
 	const last = $derived(data.lists.find((l) => l.count > l.rated)); // nothing to go on with in one that is all rated
 
@@ -23,10 +30,12 @@
 	const top = $derived(data.facets.genres.slice(0, TOP));
 	const rest = $derived(data.facets.genres.slice(TOP));
 	const listed = $derived(data.facets.listed ?? []);
-	const styles = $derived((!f.listed && data.facets.genres.find((g) => g.genre === f.genre)?.styles) || []);
-	const inMore = $derived(!!f.listed || rest.some((g) => g.genre === f.genre));
+	const styled = $derived(data.facets.genres.filter((g) => g.styles?.length && has(picks, { genre: g.genre })));
+	const chosenStyles = (genre: string) => picks.find((p) => p.genre === genre)?.styles ?? [];
+	const inMore = $derived(picks.some((p) => p.listed) || rest.some((g) => has(picks, { genre: g.genre })));
+	let opened = $state(untrack(() => inMore)); // it doesn't close when the last choice in it is switched off
 
-	let all = $state(false);
+	let all = $derived(data.all);
 	const shown = $derived(all ? data.items : data.items.slice(0, FEW));
 
 	// The keyword narrows the preview while typing; the URL follows. The box is the
@@ -34,35 +43,45 @@
 	let q = $state(untrack(() => data.choice.filter.q ?? ''));
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	// What is typed counts at once for a genre or a list, also before the preview has it.
-	const typed = $derived({ ...c, filter: { ...f, q: q.trim() || undefined } });
-	beforeNavigate(() => clearTimeout(timer));
+	const typed = $derived({ ...c, filter: { picks, q: q.trim() || undefined } });
+	const own = $derived(listOf(data.lists, typed));
+	const whole = $derived(all ? '&all=1' : '');
+	const to = (picks: Pick[]) => `/?${query({ ...typed, filter: { ...typed.filter, picks } })}${whole}`;
+	const CARD = '/look/[id]';
+	beforeNavigate((nav) => {
+		clearTimeout(timer);
+		if (nav.to?.route.id === CARD) left = { address: query(c) + whole, y: scrollY };
+	});
 	afterNavigate((nav) => {
 		if (nav.type !== 'goto') q = c.filter.q ?? '';
+		if (nav.type === 'link' && nav.from?.route.id === CARD && left.address === query(c) + whole) scrollTo(0, left.y);
 	});
 	function search(now = false) {
 		clearTimeout(timer);
 		timer = setTimeout(
-			() => {
-				const { q: _, ...genre } = c.filter;
-				const text = q.trim();
-				goto('/?' + query({ ...c, filter: text ? { ...genre, q: text } : genre }), { replace: true, reset: false });
-			},
+			() => goto(to(picks), { replace: true, reset: false }),
 			now ? 0 : 250
 		);
+	}
+	function choose(e: MouseEvent, next: Pick[]) {
+		if (e.ctrlKey || e.metaKey || e.shiftKey) return; // a tab of its own
+		e.preventDefault(); // the router would read the link when it already says what the next tap does
+		picks = next;
+		goto(to(next), { replace: true, reset: false });
 	}
 	// Tapped twice is one list. Back on this page it may be used again.
 	let starting = false;
 	const once = (e: SubmitEvent) => (starting ? e.preventDefault() : (starting = true));
-	const same = (a: Filter, b: Filter) => a.genre === b.genre && !a.listed === !b.listed && !a.none === !b.none;
 </script>
 
 <svelte:window onpageshow={() => (starting = false)} />
 
-{#snippet chip(label: string, count: number, to: Filter, on: boolean)}
-	<a class="chip" href={pick(typed, to)} aria-current={on ? 'true' : undefined} data-sveltekit-reset="false" data-sveltekit-replacestate>
+{#snippet chip(label: string, count: number, next: Pick[], on: boolean)}
+	<a class="chip" href={to(next)} onclick={(e) => choose(e, next)} aria-current={on ? 'true' : undefined}>
 		{label} <span class="n">{count}</span>
 	</a>
 {/snippet}
+{#snippet choice(label: string, count: number, p: Pick)}{@render chip(label, count, toggle(picks, p), has(picks, p))}{/snippet}
 
 <main class="page">
 	<header class="top">
@@ -111,44 +130,48 @@
 		</div>
 
 		<div class="chips" role="group" aria-label="Genre">
-			{@render chip('All', data.facets.items, {}, same(f, {}))}
-			{#each top as g (g.genre)}{@render chip(g.genre, g.count, { genre: g.genre }, same(f, { genre: g.genre }))}{/each}
-			{#if data.facets.none}{@render chip('No genre', data.facets.none, { none: true }, !!f.none)}{/if}
+			{@render chip('All', data.facets.items, [], !picks.length)}
+			{#each top as g (g.genre)}{@render choice(g.genre, g.count, { genre: g.genre })}{/each}
+			{#if data.facets.none}{@render choice('No genre', data.facets.none, { none: true })}{/if}
 		</div>
-		{#if styles.length}
-			<div class="chips styles" role="group" aria-label="Style of {f.genre}">
-				{#each styles as s (s.style)}
-					{@render chip(s.style, s.count, f.style === s.style ? { genre: f.genre } : { genre: f.genre, style: s.style }, f.style === s.style)}
-				{/each}
+		{#each styled as g (g.genre)}
+			<div class="styles" role="group" aria-label="Style of {g.genre}">
+				<p class="muted small">{g.genre}</p>
+				<div class="chips">
+					{#each g.styles as s (s.style)}{@render chip(s.style, s.count, toggleStyle(picks, g.genre, s.style), chosenStyles(g.genre).includes(s.style))}{/each}
+				</div>
 			</div>
-		{/if}
+		{/each}
 		{#if rest.length || listed.length}
-			<details open={inMore}>
+			<details open={inMore || opened} ontoggle={(e) => (opened = e.currentTarget.open)}>
 				<summary>More genres</summary>
 				{#if rest.length}
-					<div class="chips">{#each rest as g (g.genre)}{@render chip(g.genre, g.count, { genre: g.genre }, same(f, { genre: g.genre }))}{/each}</div>
+					<div class="chips">{#each rest as g (g.genre)}{@render choice(g.genre, g.count, { genre: g.genre })}{/each}</div>
 				{/if}
 				{#if listed.length}
 					<p class="muted small">In SXSW's own words</p>
-					<div class="chips">{#each listed as g (g.genre)}{@render chip(g.genre, g.count, { genre: g.genre, listed: true }, same(f, { genre: g.genre, listed: true }))}{/each}</div>
+					<div class="chips">{#each listed as g (g.genre)}{@render choice(g.genre, g.count, { listed: g.genre })}{/each}</div>
 				{/if}
 			</details>
 		{/if}
 
 		<form method="GET" action="/" onsubmit={(e) => (e.preventDefault(), search(true))}>
-			{#each fields({ ...c, filter: { ...f, q: undefined } }) as [name, value] (name)}<input type="hidden" {name} {value} />{/each}
+			{#each fields({ ...c, filter: { picks } }) as [name, value] (name + value)}<input type="hidden" {name} {value} />{/each}
 			<input class="q" type="search" name="q" bind:value={q} oninput={() => search()} placeholder="Keyword: a place, a name, noisy…" aria-label="Keyword" autocomplete="off" enterkeyhint="search" />
 		</form>
 	</section>
 
 	<section aria-label="Preview">
+		{#if data.chosen}
+			<p class="row chosen"><span class="grow">{data.chosen}</span><a class="button" href="/?mode={c.mode}&year={c.year}" onclick={() => ((picks = []), (q = ''))} data-sveltekit-reset="false" data-sveltekit-replacestate>Clear</a></p>
+		{/if}
 		<h2 aria-live="polite">{data.items.length} {data.items.length === 1 ? mode.one : mode.many}</h2>
 		{#if data.items.length}
 			<ul class="items">
-				{#each shown as it (it.id)}<li class="row"><ItemRow item={it} /></li>{/each}
+				{#each shown as it (it.id)}<li><a class="row" href="/look/{it.id}?{query(c)}{whole}"><ItemRow item={it} /></a></li>{/each}
 			</ul>
 			{#if data.items.length > FEW}
-				<button class="more" onclick={() => (all = !all)}>{all ? 'Show fewer' : `Show all ${data.items.length}`}</button>
+				<button class="more" onclick={() => ((all = !all), search(true))}>{all ? 'Show fewer' : `Show all ${data.items.length}`}</button>
 			{/if}
 		{:else}
 			<p class="muted">Nothing matches. Try another genre or a shorter keyword.</p>
@@ -163,6 +186,7 @@
 					<li>
 						<a class="row" href="/l/{l.id}">
 							<span class="grow"><span class="name">{l.name}</span>{#if l.shared}<span class="muted small">{l.mine ? ' · shared' : ` · from ${l.by}`}</span>{/if}</span>
+							{#if l.arrived}<span class="new small">{l.arrived} new</span>{/if}
 							<span class="muted small">{l.rated} of {l.count} rated</span>
 						</a>
 					</li>
@@ -176,9 +200,13 @@
 
 <!-- The filter is in the address too, so that it is still there when no list is made. -->
 <form class="start" method="POST" action="?/start&{query(typed)}" onsubmit={once}>
-	{#each fields(typed) as [name, value] (name)}<input type="hidden" {name} {value} />{/each}
+	{#each fields(typed) as [name, value] (name + value)}<input type="hidden" {name} {value} />{/each}
 	{#if form?.error}<p role="alert" class="skip small">{form.error}</p>{/if}
-	<button class="primary" disabled={!data.items.length}>Start a list of {data.items.length} {data.items.length === 1 ? mode.one : mode.many}</button>
+	{#if own}
+		<button class="primary">Open your list</button>
+	{:else}
+		<button class="primary" disabled={!data.items.length}>Start a list of {data.items.length} {data.items.length === 1 ? mode.one : mode.many}</button>
+	{/if}
 </form>
 
 <style>
@@ -190,15 +218,17 @@
 	.continue .grow { display: grid; }
 	.together .button { overflow-wrap: anywhere; }
 	section { display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); }
-	.styles { padding-left: 0.6rem; border-left: 3px solid var(--line); }
+	.styles { display: grid; gap: 0.3rem; padding-left: 0.6rem; border-left: 3px solid var(--line); }
 	details { display: grid; gap: 0.5rem; }
 	details > :global(* + *) { margin-top: 0.5rem; }
 	summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; color: var(--accent); }
 	.q { width: 100%; }
-	.items li { padding: 0.45rem 0; border-bottom: 1px solid var(--line); }
+	.chosen span { font-weight: 600; overflow-wrap: anywhere; }
+	.items a { padding: 0.45rem 0; min-height: 56px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
 	.more { width: 100%; }
 	.lists a { min-height: var(--tap); padding: 0.4rem 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
 	.lists .name { font-weight: 600; }
+	.lists .new { color: var(--accent); font-weight: 700; white-space: nowrap; }
 	.start { position: fixed; inset: auto 0 0; padding: 0.6rem 0.9rem calc(0.6rem + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
 	.start button { width: 100%; max-width: 730px; margin: 0 auto; display: flex; }
 </style>

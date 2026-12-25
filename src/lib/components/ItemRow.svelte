@@ -24,7 +24,7 @@
 	{#if pic}<img src={pic} {@attach watch} alt="" loading="lazy" width="64" height="36" />{:else}<span aria-hidden="true">{[...item.name][0]}</span>{/if}
 </span>
 <span class="grow text">
-	<span class="name">{item.name}</span>
+	<span class="name">{item.name}{#if item.new}{' '}<span class="new">New</span>{/if}</span>
 	{#if sub}<span class="muted small cut">{sub}</span>{/if}
 </span>
 {#if mark}
@@ -39,5 +39,6 @@
 	.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 	.text { display: grid; }
 	.name { font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+	.new { padding: 0 0.4rem; border-radius: 999px; background: var(--action); color: var(--on-action); font-size: 0.75rem; font-weight: 700; vertical-align: 0.1em; }
 	.mark { font-weight: 700; display: inline-flex; gap: 0.25rem; align-items: center; }
 </style>

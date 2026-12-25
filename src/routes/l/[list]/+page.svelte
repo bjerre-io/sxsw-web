@@ -197,16 +197,6 @@
 		{/if}
 	{/if}
 
-	{#if list.new.length}
-		<div class="note row">
-			<span class="grow">
-				<strong>{list.new.length} new {list.new.length === 1 ? 'match' : 'matches'}</strong>
-				<span class="small muted">{list.new.slice(0, 3).map((x) => x.name).join(', ')}{list.new.length > 3 ? '…' : ''}</span>
-			</span>
-			<button onclick={() => save({ add: ids(list.new) }, true)}>Add</button>
-		</div>
-	{/if}
-
 	<div class="chips" role="group" aria-label="Show">
 		{#each SHOWS as s (s)}
 			<a class="chip" href="/l/{list.id}{s === 'all' ? '' : `?show=${s}`}" aria-current={s === show ? 'true' : undefined} data-sveltekit-replacestate data-sveltekit-reset="false">{LABEL[s]} <span class="n">{items.filter((it) => fits(it, s)).length}</span></a>

@@ -164,10 +164,16 @@ test('a video YouTube stops: the card says so, and offers a way on from there', 
 	await expect(page.locator('iframe')).not.toHaveAttribute('src', /start=/);
 });
 
-test('a similar act outside the list leads to the filter page', async ({ page }) => {
+test('a similar act outside the list opens its card, and Back is the card that named it', async ({ page }) => {
 	await cards(page, { year: 2027, mode: 'music', filter: { genre: 'Rock' } });
+	const from = page.url();
 	await page.getByRole('main').getByRole('link', { name: 'Echo Pharmacy' }).click();
-	await expect(page.getByRole('region', { name: 'Preview' }).getByRole('listitem')).toContainText('Echo Pharmacy');
+	await expect(name(page)).toHaveText('Echo Pharmacy');
+	await expect(page.getByRole('button', { name: /^(Next|Previous|Start a list)/ })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Maybe' }).click();
+	await page.getByRole('contentinfo').getByRole('link', { name: 'Back' }).click();
+	await expect(name(page)).toHaveText('Amber Transit');
+	expect(page.url()).toBe(from);
 });
 
 test('an act with nothing known, and a very long name', async ({ page }) => {
@@ -318,4 +324,17 @@ test('the way to the API leads nowhere else', async ({ page }) => {
 		expect([r.status(), (await r.json()).error_description]).toEqual([404, 'no such route']);
 	}
 	expect((await page.request.get('/api/v1/years')).status()).toBe(200);
+});
+
+test('Back right after rating goes back, also when the answer takes a while', async ({ page }) => {
+	const id = await cards(page, music);
+	await page.route(/__data\.json/, async (r) => {
+		await new Promise((done) => setTimeout(done, 1500)); // longer than going on by itself waits
+		await r.continue().catch(() => {});
+	});
+	await press(page, 'Must').click();
+	await page.getByRole('banner').getByRole('link').click();
+	await page.waitForTimeout(2500);
+	await expect(page).toHaveURL(`/l/${id}`);
+	await expect(page.getByRole('list', { name: 'Items' })).toBeVisible();
 });

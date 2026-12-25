@@ -9,13 +9,13 @@
 	let {
 		mode,
 		card,
-		year,
 		items,
 		go,
+		other,
 		deeper,
 		here,
 		more
-	}: { mode: Mode; card: Artist | Film | Speaker; year: number; items: Item[]; go: (index: number) => void; deeper: string | null; here: string; more?: Snippet } = $props();
+	}: { mode: Mode; card: Artist | Film | Speaker; items: Item[]; go: (index: number) => void; other: (id: number) => string; deeper: string | null; here: string; more?: Snippet } = $props();
 
 	const artist = $derived(mode === 'music' ? (card as Artist) : null);
 	const film = $derived(mode === 'films' ? (card as Film) : null);
@@ -114,7 +114,7 @@
 			{#if s.index >= 0}
 				<button class="chip" onclick={() => go(s.index)}>{s.name}</button>
 			{:else}
-				<a class="chip" href="/?mode=music&year={year}&q={encodeURIComponent(s.name)}">{s.name}</a>
+				<a class="chip" href={other(s.artist_id)}>{s.name}</a>
 			{/if}
 		{/each}
 	</div>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// One at a time: the card, its rating bar, and moving through a list, or through what
 	// the crew rated. Moving stays on this page (the next card is loaded ahead) and only changes the address.
-	import { goto, refreshAll } from '$app/navigation';
+	import { beforeNavigate, goto, refreshAll } from '$app/navigation';
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { call } from '#lib/client.js';
 	import { keep, kept } from '#lib/kept.js';
@@ -33,12 +33,18 @@
 		data,
 		back,
 		address,
+		alone,
+		other = (id) => `/look/${id}?mode=${list.mode}&year=${list.year}&from=${encodeURIComponent(address(index, item))}`,
 		follow,
 		open = $bindable(false)
 	}: {
 		data: Cards;
 		back: { href: string; label: string };
 		address: (index: number, item: Item) => string;
+		/** For one card by itself: what is there instead of Previous and Next. */
+		alone?: Snippet;
+		/** Where the card of an act is that is not among these. */
+		other?: (id: number) => string;
 		/** On a follower's phone: the session, and what to say of it above the rating. */
 		follow?: { together: Together; strip: Snippet };
 		/** Whether the stars and the note are open. */
@@ -83,6 +89,7 @@
 	// --- Moving ---
 	let scroller: HTMLElement | undefined = $state();
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	beforeNavigate(() => clearTimeout(timer)); // going on by itself would call off going elsewhere
 	function go(to: number) {
 		clearTimeout(timer);
 		if (to < 0 || to >= items.length || to === index) return;
@@ -326,14 +333,14 @@
 		<a class="button plain" href={back.href} aria-label={back.label}>‹</a>
 		<span class="grow cut muted small">{list.name}</span>
 		<Armadillo width={38} />
-		{#if !follow}<span class="small count" aria-live="polite">{index + 1} / {items.length}</span>{/if}
+		{#if !follow && !alone}<span class="small count" aria-live="polite">{index + 1} / {items.length}</span>{/if}
 	</header>
 
 	<main bind:this={scroller} ontouchstart={touchStart} ontouchmove={touchMove} ontouchend={touchEnd} ontouchcancel={() => ((from = null), (shift = 0))} style:transform={shift ? `translateX(${shift}px)` : undefined}>
 		{#if card}
 			{#key card.id}
 				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}{#if follow && !hearHere}<div class="elsewhere"><Scene /><p class="row"><span class="grow">It plays in the room.</span><button onclick={() => (hearHere = true)}>Play here</button></p></div>{:else}<Player act={card.id} videos={(card as Artist).videos} name={card.name} />{/if}{:else}<div class="top quiet"><Scene /></div>{/if}{/if}
-				<div class="facts"><Facts mode={mode.mode} {card} year={list.year} {items} {go} deeper={mode.mode === 'music' ? `/act/${card.id}?from=${encodeURIComponent(address(index, item))}` : null} here={address(index, item)} more={several && !follow && together.session !== undefined && !leading ? listen : undefined} /></div>
+				<div class="facts"><Facts mode={mode.mode} {card} {items} {go} {other} deeper={mode.mode === 'music' ? `/act/${card.id}?from=${encodeURIComponent(address(index, item))}` : null} here={address(index, item)} more={several && !follow && together.session !== undefined && !leading ? listen : undefined} /></div>
 			{/key}
 		{:else}
 			<div class="facts">
@@ -362,14 +369,14 @@
 				{#if data.crew}
 					<label class="row small"><input type="checkbox" disabled={!rating} checked={rating?.note_shared ?? false} onchange={(e) => rating && rate({ ...rating, note: note.trim() || null, note_shared: e.currentTarget.checked })} /> {data.crew.name} may read the note</label>
 				{/if}
-				<label class="row small"><input type="checkbox" checked={advance} onchange={(e) => setAdvance(e.currentTarget.checked)} /> Go to the next one after rating</label>
+				{#if !alone}<label class="row small"><input type="checkbox" checked={advance} onchange={(e) => setAdvance(e.currentTarget.checked)} /> Go to the next one after rating</label>{/if}
 			</div>
 		{/if}
 		{#if others}<Opinions look={others} />{/if}
 		<RatingBar {rating} choose={triage}>
 			<button class="toggle" aria-label="Stars and note" aria-expanded={open} onclick={() => (open ? (flushNote(), (open = false)) : more())}><Star full={!!rating?.stars} n={rating?.stars ?? undefined} />{#if rating?.note}<Icon name="note" />{/if}</button>
 		</RatingBar>
-		{#if !follow}<div class="moves">
+		{#if alone}{@render alone()}{:else if !follow}<div class="moves">
 			<button disabled={index === 0} onclick={() => go(index - 1)}><Icon name="left" /> Previous</button>
 			{#if index < items.length - 1}<button onclick={() => go(index + 1)}>Next <Icon name="right" /></button>{:else}<a class="button" href={back.href}>Done</a>{/if}
 		</div>{/if}

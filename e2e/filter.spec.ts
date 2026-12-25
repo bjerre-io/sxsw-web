@@ -1,5 +1,6 @@
-// T-2 and T-3 of docver sxsw-web qa/test-plan: genre, then keyword; and starting a list.
-import { api, expect, signIn, test } from './helpers.js';
+// T-2, T-3 and T-30 of docver sxsw-web qa/test-plan: genres, then keyword; starting a
+// list; and an act opened from the preview.
+import { api, expect, open, signIn, test } from './helpers.js';
 
 test('the preview narrows by genre, style and keyword, and starts a list', async ({ page }) => {
 	await signIn(page);
@@ -15,7 +16,7 @@ test('the preview narrows by genre, style and keyword, and starts a list', async
 	await page.getByRole('searchbox', { name: 'Keyword' }).pressSequentially('ireland');
 	await expect(preview.getByRole('heading')).toHaveText('1 act');
 	await expect(preview.getByRole('listitem')).toContainText('Amber Transit');
-	await expect(page).toHaveURL(/genre=Rock&style=Post-Punk&q=ireland$/);
+	await expect(page).toHaveURL(/genre=Rock&style=Rock%3APost-Punk&q=ireland$/);
 
 	// The view is in the URL.
 	await page.reload();
@@ -24,6 +25,7 @@ test('the preview narrows by genre, style and keyword, and starts a list', async
 
 	await page.getByRole('button', { name: 'Start a list of 1 act' }).dblclick();
 	await expect(page).toHaveURL(/\/l\/\d+$/);
+	const list = page.url();
 	await page.goto('/');
 	await expect(page.getByRole('region', { name: 'Your lists' }).getByRole('listitem')).toHaveCount(1);
 	const go = page.getByRole('link', { name: /^Continue/ });
@@ -35,6 +37,110 @@ test('the preview narrows by genre, style and keyword, and starts a list', async
 	await page.reload();
 	await expect(page.getByRole('region', { name: 'Your lists' })).toContainText('1 of 1 rated');
 	await expect(go).toBeHidden();
+
+	// The same choice again, in an address of the old form: that list, not a second one.
+	await open(page, '/?genre=Rock&style=Post-Punk&q=ireland');
+	await expect(preview.getByRole('heading')).toHaveText('1 act');
+	await page.getByRole('button', { name: 'Open your list' }).click();
+	await expect(page).toHaveURL(list);
+});
+
+test('several choices: what fits one of them, and the keyword', async ({ page }) => {
+	await signIn(page);
+	const preview = page.getByRole('region', { name: 'Preview' });
+	const genres = page.getByRole('group', { name: 'Genre', exact: true });
+	const count = preview.getByRole('heading');
+	await genres.getByRole('link', { name: 'Rock 3' }).click();
+	await genres.getByRole('link', { name: 'Electronic 1' }).click();
+	await expect(count).toHaveText('4 acts');
+	await expect(preview).toContainText('Rock or Electronic');
+	await expect(page.getByRole('group', { name: 'Style of Electronic' })).toBeVisible();
+	await page.getByRole('group', { name: 'Style of Rock' }).getByRole('link', { name: 'Post-Punk 2' }).click();
+	await expect(count).toHaveText('3 acts');
+	await expect(genres.getByRole('link', { name: 'Rock 3' })).toHaveAttribute('aria-current', 'true');
+	await page.getByText('More genres').click();
+	await page.getByRole('link', { name: /^dream pop/i }).click();
+	await expect(count).toHaveText('5 acts');
+	await page.getByRole('searchbox', { name: 'Keyword' }).fill('uk');
+	await expect(count).toHaveText('2 acts');
+	await expect(preview).toContainText('Rock (Post-Punk) or Electronic or dream pop, with "uk"');
+	await page.reload({ waitUntil: 'networkidle' });
+	await expect(preview.getByRole('listitem')).toHaveText([/Broken Lanterns/, /Juniper Static/]);
+
+	// Switched off again, also the last one in More genres, which stays open.
+	const dream = page.getByRole('link', { name: /^dream pop/i });
+	await dream.click();
+	await expect(count).toHaveText('1 act');
+	await expect(dream).toBeVisible();
+	await page.getByRole('link', { name: 'Clear' }).click();
+	await expect(count).toHaveText('14 acts');
+	await expect(page.getByRole('searchbox', { name: 'Keyword' })).toHaveValue('');
+	await expect(genres.getByRole('link', { name: 'All 14' })).toHaveAttribute('aria-current', 'true');
+	await expect(page.getByRole('link', { name: 'Clear' })).toBeHidden();
+});
+
+test('chips tapped quickly on a slow connection all count', async ({ page }) => {
+	await signIn(page);
+	await page.route(/__data\.json/, async (r) => {
+		await new Promise((done) => setTimeout(done, 800));
+		await r.continue().catch(() => {}); // given up for the next one
+	});
+	const genres = page.getByRole('group', { name: 'Genre', exact: true });
+	await genres.getByRole('link', { name: 'Rock 3' }).click();
+	await genres.getByRole('link', { name: 'Electronic 1' }).click();
+	await expect(genres.getByRole('link', { name: 'Rock 3' })).toHaveAttribute('aria-current', 'true');
+	await expect(page.getByRole('region', { name: 'Preview' }).getByRole('heading')).toHaveText('4 acts');
+});
+
+test('an act opens from the preview, and Back is the same place', async ({ page }) => {
+	await signIn(page);
+	const preview = page.getByRole('region', { name: 'Preview' });
+	const title = page.getByRole('heading', { level: 1 });
+	const row = preview.getByRole('listitem').filter({ hasText: 'Moth Assembly' });
+	await page.getByRole('link', { name: 'No genre 1' }).click();
+	await page.getByRole('link', { name: /^All/ }).click();
+	await page.getByRole('button', { name: 'Show all 14' }).click();
+	await expect(page).toHaveURL(/all=1$/);
+	await row.scrollIntoViewIfNeeded();
+	const y = await page.evaluate(() => scrollY);
+	expect(y).toBeGreaterThan(100);
+	const at = page.url();
+
+	await row.getByRole('link').click();
+	await expect(title).toHaveText('Moth Assembly');
+	await expect(page.getByRole('button', { name: /^(Next|Previous)/ })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Must' }).click();
+	await page.waitForTimeout(900); // longer than a list takes to go on
+	await expect(title).toHaveText('Moth Assembly');
+	await page.getByRole('link', { name: 'Back' }).click();
+	await expect(row).toContainText('Must');
+	expect(page.url()).toBe(at);
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
+
+	// The browser's own way back is the same.
+	await row.getByRole('link').click();
+	await expect(title).toHaveText('Moth Assembly');
+	await page.goBack();
+	await expect(preview.getByRole('listitem')).toHaveCount(14);
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
+
+	// Going on from here is a list, opened at this act.
+	await row.getByRole('link').click();
+	await page.getByRole('button', { name: 'Start a list of 14 from here' }).dblclick();
+	await expect(page).toHaveURL(/\/l\/\d+\/\d+$/);
+	await expect(title).toHaveText('Moth Assembly');
+	await page.goto(at);
+	await expect(page.getByRole('region', { name: 'Your lists' }).getByRole('listitem')).toHaveCount(1);
+	await row.getByRole('link').click();
+	await expect(page.getByRole('button', { name: 'Open your list here' })).toBeVisible();
+});
+
+test('films and speakers open too, and what is not there says so', async ({ page }) => {
+	await signIn(page, 'Ann', '/?mode=films&year=2027');
+	await page.getByRole('region', { name: 'Preview' }).getByRole('link', { name: /Paper Moons/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paper Moons');
+	await expect(page.getByRole('button', { name: 'Start a list of 2 from here' })).toBeVisible();
+	for (const path of ['/look/999999?year=2027', '/look/1', '/look/x?year=2027']) expect((await page.goto(path))!.status()).toBe(404);
 });
 
 test('a picture that does not come is the letter, as for an act without one', async ({ page, context }) => {
@@ -76,7 +182,8 @@ test("no genre, SXSW's own words, and nothing found", async ({ page }) => {
 	await expect(preview).toContainText('Moth Assembly');
 	await page.getByText('More genres').click();
 	await page.getByRole('link', { name: /^dream pop/i }).click();
-	await expect(preview.getByRole('heading')).toHaveText('2 acts');
+	await expect(preview.getByRole('heading')).toHaveText('3 acts');
+	await expect(preview).toContainText('dream pop or no genre');
 	await page.getByRole('searchbox', { name: 'Keyword' }).fill('zzz');
 	await expect(preview).toContainText('Nothing matches');
 	await expect(page.getByRole('button', { name: /^Start/ })).toBeDisabled();

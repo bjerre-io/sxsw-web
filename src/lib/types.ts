@@ -41,6 +41,8 @@ export interface Item {
 	country: string | null;
 	thumbnail: string | null;
 	rating: Rating | null;
+	/** In a list: it came in by itself a short while ago, and isn't rated. */
+	new?: boolean;
 }
 
 export type Shared = Item & Look;
@@ -84,15 +86,19 @@ export interface Session {
 	members: number;
 }
 
+/** What fits one of the picks (everything without any), and the keyword as well. */
 export interface Filter {
-	genre?: string;
-	/** A style of the Discogs genre in `genre`. */
-	style?: string;
-	/** `genre` is one of SXSW's own words, not a Discogs genre. */
-	listed?: boolean;
-	/** Items without any genre. */
-	none?: boolean;
+	picks?: Pick[];
 	q?: string;
+}
+
+/** One choice: a genre, one of SXSW's own words, or what has no genre. */
+export interface Pick {
+	genre?: string;
+	/** Styles of the genre, one of which is enough; none: the whole genre. */
+	styles?: string[];
+	listed?: string;
+	none?: boolean;
 }
 
 interface GenreCount {
@@ -116,8 +122,12 @@ export interface List {
 	mode: Mode;
 	name: string;
 	filter: Filter;
+	/** Made from no filter: nothing comes into it by itself. */
+	fixed: boolean;
 	count: number;
 	rated: number;
+	/** How many are marked as new. */
+	arrived: number;
 	/** The item the person was on, and its place from 1; null before the first one. */
 	position: number | null;
 	index: number | null;
@@ -129,8 +139,6 @@ export interface List {
 
 export interface FullList extends List {
 	items: Item[];
-	/** Items that match the list's filter now and weren't there when it was made. */
-	new: Item[];
 }
 
 interface Dated {

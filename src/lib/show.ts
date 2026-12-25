@@ -74,4 +74,4 @@ export const SITES: Record<string, string> = {
 };
 
 /** A path of this app, to go back to; null for anything that could lead elsewhere. */
-export const local = (path: string | null) => (path && /^\/(?![/\\])[\w\-./?=&%]*$/.test(path) ? path : null);
+export const local = (path: string | null) => (path && /^\/(?![/\\])[\w\-./?=&%+*]*$/.test(path) ? path : null);

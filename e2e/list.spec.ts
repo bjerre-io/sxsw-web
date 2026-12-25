@@ -1,6 +1,6 @@
 // T-4, T-5 and T-11 of docver sxsw-web qa/test-plan: a list's preview.
 import type { Page } from '@playwright/test';
-import { announce, api, expect, newList, noYouTube, open, signIn, test } from './helpers.js';
+import { announce, api, crew, expect, newList, noYouTube, open, other, signIn, test } from './helpers.js';
 
 const names = (page: Page) => page.getByRole('list', { name: 'Items' }).locator('.name').allTextContents();
 
@@ -146,25 +146,51 @@ test('two lists, each at its own place, on another device too', async ({ page, b
 	await other.close();
 });
 
-test('new matches are offered, and added at the end', async ({ page }) => {
-	await newList(page, { year: 2025, mode: 'music', filter: { genre: 'dream pop', listed: true } });
-	const before = await names(page);
-	await announce('Rosy Static ' + Date.now());
+test('what fits a list comes in by itself, at the end', async ({ page, browser }) => {
+	const now = Date.now();
+	const genre = `cumbia ${now}`;
+	const act = (name: string) => `${name} ${now}`;
+	for (const name of ['Azul', 'Brisa', 'Cielo']) await announce(act(name), genre);
+	const id = await newList(page, { year: 2025, mode: 'music', filter: { picks: [{ listed: genre }] } });
+	const { items } = await api(page, 'GET', `/me/lists/${id}`);
+	await api(page, 'PATCH', `/me/lists/${id}`, { order: [items[2].id, items[0].id, items[1].id] });
 	await page.reload({ waitUntil: 'networkidle' });
-	await expect(page.getByText('1 new match')).toBeVisible();
-	expect(await names(page)).toEqual(before);
-	// Undo after adding: the one taken out comes back to its place, the new one stays.
-	await page.getByRole('button', { name: `Actions for ${before[0]}` }).click();
+	expect(await names(page)).toEqual(['Cielo', 'Azul', 'Brisa'].map(act));
+	await page.getByRole('button', { name: `Actions for ${act('Azul')}` }).click();
 	await page.getByRole('button', { name: 'Remove' }).click();
-	await page.getByRole('button', { name: 'Add', exact: true }).click();
-	await expect(page.getByText('1 new match')).toBeHidden();
-	await page.getByRole('button', { name: 'Undo' }).click();
+	await saved(page);
+
+	// The page is open while an act is announced: re-arranging it goes on as before.
+	await announce(act('Dia'), genre);
+	await announce(act('Other'), 'polka');
+	await dragAbove(page, act('Brisa'), act('Cielo'));
 	await saved(page);
 	await expect(page.getByRole('alert')).toBeHidden();
 	await page.reload({ waitUntil: 'networkidle' });
-	const after = await names(page);
-	expect(after.slice(0, -1)).toEqual(before);
-	expect(after.at(-1)).toContain('Rosy Static');
+	expect(await names(page)).toEqual([act('Brisa'), act('Cielo'), act('Dia') + ' New']);
+
+	// All rated, then one more: there is something to go on with.
+	const by = await api(page, 'GET', `/me/lists/${id}`);
+	for (const x of by.items) await api(page, 'PUT', `/me/ratings/artist/${x.id}`, { triage: 'maybe' });
+	await open(page, '/');
+	const lists = page.getByRole('region', { name: 'Your lists' });
+	await expect(lists).toContainText('3 of 3 rated');
+	await expect(page.getByRole('link', { name: /^Continue/ })).toBeHidden();
+	await announce(act('Eco'), genre);
+	await page.reload({ waitUntil: 'networkidle' });
+	await expect(lists).toContainText('1 new');
+	await expect(lists).toContainText('3 of 4 rated');
+	await expect(page.getByRole('link', { name: /^Continue/ })).toBeVisible();
+
+	// Shared, and opened by both at once: one more is in it once, and new for each.
+	const ben = await other(browser, 'Ben');
+	await crew(page, ben);
+	await api(page, 'PATCH', `/me/lists/${id}`, { shared: true });
+	await announce(act('Fuego'), genre);
+	await Promise.all([open(page, `/l/${id}`), open(ben, `/l/${id}`)]);
+	expect(await names(page)).toEqual([act('Brisa'), act('Cielo'), act('Dia'), act('Eco') + ' New', act('Fuego') + ' New']);
+	expect(await names(ben)).toEqual([act('Brisa'), act('Cielo'), ...['Dia', 'Eco', 'Fuego'].map((x) => act(x) + ' New')]);
+	await ben.context().close();
 });
 
 test("another person's list is not there", async ({ page }) => {

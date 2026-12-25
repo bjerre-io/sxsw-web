@@ -49,9 +49,10 @@ export async function noYouTube(context: import('@playwright/test').BrowserConte
 	);
 }
 
-/** Adds a dream pop act to 2025, the year kept for this. */
-export const announce = (name: string) =>
-	fetch(`${control}/announce?name=${encodeURIComponent(name)}`, { method: 'POST' });
+/** Adds an act to 2025, the year kept for this. A genre of the test's own keeps the acts
+ * of others, running at the same time, out of its lists. */
+export const announce = (name: string, genre: string) =>
+	fetch(`${control}/announce?${new URLSearchParams({ name, genre })}`, { method: 'POST' });
 
 /** The worker's pretend TV: its code, and what it shows ("video state"). */
 export const tvCode = () => `12345678901${who()}`;
