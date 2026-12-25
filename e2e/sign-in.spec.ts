@@ -2,9 +2,9 @@
 import { expect, signIn, test } from './helpers.js';
 
 test('signed out: every page goes to sign-in and back to where it was', async ({ page, request }) => {
-	await signIn(page, 'Ann', '/?year=2027&mode=films');
-	await expect(page).toHaveURL('/?year=2027&mode=films');
-	await expect(page.getByRole('heading', { name: 'SXSW' })).toBeVisible();
+	await signIn(page, 'Ann', '/explore?year=2027&mode=films');
+	await expect(page).toHaveURL('/explore?year=2027&mode=films');
+	await expect(page.getByRole('heading', { name: 'Explore' })).toBeVisible();
 
 	const api = await request.get('/api/v1/me/lists', { maxRedirects: 0 });
 	expect(api.status()).toBe(401);

@@ -16,7 +16,7 @@ async function rate(page: Page, ratings: Record<string, [string, number?, string
 
 test('my musts and maybes: best first, filtered, and gone through again', async ({ page }) => {
 	await signIn(page);
-	await page.getByRole('link', { name: 'Musts and maybes' }).click();
+	await page.getByRole('link', { name: 'Review finds nothing yet' }).click();
 	await expect(page.getByText('You have rated no act of 2027 must or maybe yet.')).toBeVisible();
 	await rate(page, {
 		'Cobalt Choir': ['must'], 'Amber Transit': ['must', 4, 'the drummer!'], 'Echo Pharmacy': ['must', 5], 'Moth Assembly': ['must', 4],
@@ -58,7 +58,7 @@ test('my musts and maybes: best first, filtered, and gone through again', async 
 	await expect(title(page)).toHaveText('Moth Assembly'); // goes on by itself
 	await page.reload({ waitUntil: 'networkidle' });
 	await expect(page.locator('.count')).toHaveText('2 / 3');
-	await page.getByRole('link', { name: 'Back to musts and maybes' }).click();
+	await page.getByRole('link', { name: 'Back to finds' }).click();
 	await expect(names(page, 'Must')).toHaveText(['Echo Pharmacy', 'Moth Assembly', 'Cobalt Choir']);
 	await open(page, '/picks/music/999999?year=2027&show=must');
 	await expect(page).toHaveURL('/picks?mode=music&year=2027&show=must');
@@ -97,7 +97,7 @@ test("the crew's: by the average, and nothing of what one has not rated", async 
 	expect(y).toBeGreaterThan(50);
 	await page.getByRole('link', { name: /Cobalt Choir/ }).click();
 	await expect(title(page)).toHaveText('Cobalt Choir');
-	await page.getByRole('link', { name: 'Back to musts and maybes' }).click();
+	await page.getByRole('link', { name: 'Back to finds' }).click();
 	await expect(names(page, 'Maybe')).toHaveText(['Cobalt Choir']);
 	await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
 
@@ -116,7 +116,7 @@ test("the crew's: by the average, and nothing of what one has not rated", async 
 	await expect(page.locator('.count')).toHaveText('2 / 4');
 	await page.getByRole('button', { name: 'Next' }).click();
 	await expect(title(page)).toHaveText('Broken Lanterns');
-	await page.getByRole('link', { name: 'Back to musts and maybes' }).click();
+	await page.getByRole('link', { name: 'Back to finds' }).click();
 	await expect(page).toHaveURL('/picks?mode=music&year=2027&of=crew');
 	await ben.context().close();
 });

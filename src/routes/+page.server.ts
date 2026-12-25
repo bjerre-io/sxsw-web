@@ -1,30 +1,32 @@
+import { redirect } from '@sveltejs/kit';
 import { load as get } from '#lib/server/api.js';
-import { start } from '#lib/server/start.js';
-import { query, readChoice } from '#lib/filter.js';
-import type { Crew, Facets, Item, List } from '#lib/types.js';
-import type { Actions, PageServerLoad } from './$types';
+import { MODES, type Crew, type Facets, type Kind, type List, type Mode, type Triage } from '#lib/types.js';
+import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
-	const lists = get<{ lists: List[] }>(event, '/me/lists');
-	lists.catch(() => {}); // awaited below
-	const crew = get<{ crew: Crew | null }>(event, '/me/crew');
-	crew.catch(() => {});
-	const { years } = await get<{ years: number[] }>(event, '/years');
-	const choice = readChoice(event.url.searchParams, years);
-	const [facets, found, mine] = await Promise.all([
-		get<Facets>(event, `/facets?year=${choice.year}&mode=${choice.mode}`),
-		get<{ items: Item[]; chosen: string }>(event, '/items?' + query(choice)),
-		lists
-	]);
-	/** Whether the whole preview is shown: in the address, so that it is so on coming back. */
-	const all = event.url.searchParams.get('all') === '1';
-	return { years, choice, all, facets, items: found.items, chosen: found.chosen, lists: mine.lists, crew: (await crew).crew };
-};
+	// The filter was here once: its addresses are in bookmarks.
+	const p = event.url.searchParams;
+	if (['mode', 'year', 'genre', 'listed', 'none', 'q'].some((k) => p.has(k))) throw redirect(307, '/explore?' + p);
 
-export const actions: Actions = {
-	/** Saves what matches the filter as a list, if there is none of it yet, and opens it. */
-	start: async (event) => {
-		const form = await event.request.formData();
-		return start(event, readChoice(form, [Number(form.get('year'))]));
-	}
+	const mine = Promise.all([get<{ lists: List[] }>(event, '/me/lists'), get<{ crew: Crew | null }>(event, '/me/crew')]);
+	mine.catch(() => {}); // awaited below
+	const { years } = await get<{ years: number[] }>(event, '/years');
+	const year = years[0] ?? new Date().getFullYear();
+	const [facets, { ratings }, [{ lists }, { crew }]] = await Promise.all([
+		Promise.all(MODES.map((m) => get<Facets>(event, `/facets?year=${year}&mode=${m.mode}`))),
+		get<{ ratings: { kind: Kind; triage: Triage }[] }>(event, `/me/ratings?year=${year}`),
+		mine
+	]);
+	const finds = MODES.map((m) => {
+		const of = (t: Triage) => ratings.filter((r) => r.kind === m.kind && r.triage === t).length;
+		return { mode: m.mode, must: of('must'), maybe: of('maybe') };
+	});
+	return {
+		year,
+		lists,
+		crew,
+		counts: Object.fromEntries(MODES.map((m, i) => [m.mode, facets[i].items])) as Record<Mode, number>,
+		showcases: facets[0].showcases ?? 0,
+		finds
+	};
 };

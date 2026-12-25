@@ -31,7 +31,7 @@ export const load: PageServerLoad = async (event) => {
 		card,
 		crew,
 		from,
-		back: from ?? `/?${query(c)}${p.get('all') === '1' ? '&all=1' : ''}`,
+		back: from ?? `/explore?${query(c)}${p.get('all') === '1' ? '&all=1' : ''}`,
 		/** How many a list started here has; 0 where this isn't one of them. */
 		count: fits && !from ? found.items.length : 0,
 		own: !!listOf(lists, c)

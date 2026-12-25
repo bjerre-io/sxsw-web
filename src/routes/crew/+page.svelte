@@ -1,13 +1,21 @@
 <script lang="ts">
-	import Armadillo from '#lib/components/Armadillo.svelte';
-	// The people somebody rates together with: make a crew, invite, leave.
-	import { refreshAll } from '$app/navigation';
-	import { untrack } from 'svelte';
+	// The people somebody rates together with: make a crew or join one, listen together,
+	// invite, leave.
+	import { goto, refreshAll } from '$app/navigation';
+	import { onMount, untrack } from 'svelte';
 	import { call } from '#lib/client.js';
+	import { Together } from '#lib/together.svelte.js';
+	import type { FullList, List } from '#lib/types.js';
+	import Activity from '#lib/components/Activity.svelte';
+	import Armadillo from '#lib/components/Armadillo.svelte';
+	import NowPlaying from '#lib/components/NowPlaying.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const crew = $derived(data.crew);
+	const several = $derived(!!crew && crew.members.length > 1);
+	const together = new Together(() => 15000);
+	onMount(() => (several ? together.watch() : undefined));
 
 	let name = $state('');
 	let as = $state(untrack(() => data.user?.name.split(' ')[0] ?? ''));
@@ -16,6 +24,7 @@
 	let link = $state(''); // shown once: the server keeps only a hash of it
 	let copied = $state(false);
 	let leaving = $state(false);
+	let pasted = $state('');
 
 	async function run(what: () => Promise<unknown>) {
 		if (busy) return;
@@ -31,6 +40,22 @@
 		}
 	}
 	const make = (e: SubmitEvent) => (e.preventDefault(), run(() => call('POST', '/me/crew', { name, as })));
+	/** Starts a session with a list, at the act the person was on, and opens its card. */
+	const listen = (l: List) =>
+		run(async () => {
+			const list = await call<FullList>('GET', `/me/lists/${l.id}`);
+			const n = Math.min(list.index ?? 1, list.items.length);
+			if (!n) throw new Error('There is nothing on this list.');
+			await together.lead({ year: list.year, mode: list.mode, id: list.items[n - 1].id }, true);
+			await goto(`/l/${l.id}/${n}`);
+		});
+	/** A link opens in the browser, not in the installed app: there it can be pasted. */
+	function join(e: SubmitEvent) {
+		e.preventDefault();
+		const token = /(?:^|#)([\w-]{43})$/.exec(pasted.trim())?.[1];
+		if (token) goto('/join#' + token);
+		else error = 'That is not a join link. It ends in # and a long code.';
+	}
 	const invite = () =>
 		run(async () => {
 			const { token } = await call<{ token: string }>('POST', '/me/crew/invites');
@@ -70,7 +95,26 @@
 		<ul aria-label="Members">
 			{#each crew.members as m, i (i)}<li><strong>{m.name}</strong>{#if m.you}<span class="muted">{" · you"}</span>{/if}</li>{/each}
 		</ul>
-		{#if crew.members.length > 1}<a class="button primary" href="/together">What you think together</a>{/if}
+		{#if several}
+			<a class="button" href="/together">What you think together</a>
+			<section aria-label="Listen together">
+				<h2>Listen together</h2>
+				{#if together.session}
+					<NowPlaying {together} />
+				{:else}
+					<p class="muted small">In one room: your phone or the TV plays, the others' phones follow, and each of you rates. Start with one of your lists:</p>
+					{#if data.lists.length}
+						<ul aria-label="Start with">
+							{#each data.lists as l (l.id)}
+								<li><button class="start" disabled={busy} onclick={() => listen(l)}><Activity name={l.mode} size={32} /><span class="grow"><strong>{l.name}</strong> <span class="muted small">{l.index ?? 1} of {l.count}</span></span><span aria-hidden="true">›</span></button></li>
+							{/each}
+						</ul>
+					{:else}
+						<a class="button" href="/explore">Make a list first</a>
+					{/if}
+				{/if}
+			</section>
+		{/if}
 		<p class="muted small">You each rate on your own. How the others rated something shows once you have rated it too. Notes stay yours unless you share them.</p>
 
 		<section aria-label="Invite">
@@ -103,13 +147,21 @@
 			<label>What the others call you <input bind:value={as} required maxlength="60" autocomplete="off" /></label>
 			<button class="primary" disabled={busy}>Make the crew</button>
 		</form>
-		<p class="muted small">Got a join link? Just open it.</p>
+		<section aria-label="Join a crew">
+			<h2>Join one</h2>
+			<p class="muted small">Got a join link? Open it, or paste it here.</p>
+			<form class="row" onsubmit={join}>
+				<input class="grow" bind:value={pasted} required aria-label="Join link" placeholder="https://…/join#…" autocomplete="off" autocapitalize="off" spellcheck="false" />
+				<button>Join</button>
+			</form>
+		</section>
 	{/if}
 </main>
 
 <style>
-	section, form { display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); }
+	section, form:not(.row) { display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); }
 	label { display: grid; gap: 0.3rem; }
 	li { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+	.start { width: 100%; padding: 0.4rem 0; background: none; border: 0; text-align: left; justify-content: start; gap: 0.7rem; }
 	.note { padding: 0.7rem 0.8rem; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 0.6rem; }
 </style>

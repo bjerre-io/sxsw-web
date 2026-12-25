@@ -5,4 +5,4 @@
 	let { data }: PageProps = $props();
 </script>
 
-<Cards {data} back={{ href: `/picks?${data.query}`, label: 'Back to musts and maybes' }} address={(_, item) => `/picks/${data.list.mode}/${item.id}?${data.query}`} />
+<Cards {data} back={{ href: `/picks?${data.query}`, label: 'Back to finds' }} address={(_, item) => `/picks/${data.list.mode}/${item.id}?${data.query}`} />

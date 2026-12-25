@@ -19,5 +19,5 @@ export const load: PageServerLoad = async (event) => {
 	const index = items.findIndex((x) => x.id === Number(event.params.id));
 	if (index < 0) throw redirect(303, `/picks?${query}`); // it is no such pick any more
 	const card = await get<Artist | Film | Speaker>(event, `/${mode.path}/${event.params.id}`);
-	return { list: { name: whose.crew ? `${crew!.name}: musts and maybes` : 'Musts and maybes', year: whose.year, mode: mode.mode, items }, index, card, crew, query };
+	return { list: { name: whose.crew ? `${crew!.name}: finds` : 'Finds', year: whose.year, mode: mode.mode, items }, index, card, crew, query };
 };

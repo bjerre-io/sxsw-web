@@ -1,5 +1,5 @@
 // The filter page's state, which is its URL:
-// /?mode=&year=&genre=Rock&genre=Pop&style=Rock:Post-Punk&listed=soul&none=1&q=
+// /explore?mode=&year=&genre=Rock&genre=Pop&style=Rock:Post-Punk&listed=soul&none=1&q=
 import { modeOf, type Filter, type List, type Mode, type Pick } from './types.js';
 
 export interface Choice {

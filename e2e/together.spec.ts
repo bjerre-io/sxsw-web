@@ -18,7 +18,7 @@ const rate = (page: Page, id: number, triage: string, more = {}) => api(page, 'P
 
 test('a crew: make it, invite, join signed out, and rate without influence', async ({ page, browser }) => {
 	await signIn(page);
-	await page.getByRole('link', { name: 'Rate together with someone' }).click();
+	await page.getByRole('link', { name: 'Start or join a crew' }).click();
 	await expect(page.getByLabel('What the others call you')).toHaveValue('Ann');
 	await page.getByLabel('Name of the crew').fill('Us');
 	await page.getByRole('button', { name: 'Make the crew' }).click();
@@ -141,8 +141,9 @@ test('together: groups, averages, settling, and the plan', async ({ page, browse
 	await rate(ben, id['Cobalt Choir'], 'skip');
 	await rate(page, items[0].id, 'must');
 
-	await open(page, '/?year=2027');
-	await page.getByRole('link', { name: 'Together', exact: true }).click();
+	await open(page, '/');
+	await page.getByRole('link', { name: 'Listen together with Ben' }).click();
+	await page.getByRole('link', { name: 'What you think together' }).click();
 	const group = (p: Page, name: string) => p.getByRole('region', { name, exact: true });
 	await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([/Agreed 1/, /Close 1/, /Split 1/, /Waiting 1/]);
 	await expect(group(page, 'Agreed')).toContainText('must · 4.5 stars');

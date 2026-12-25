@@ -55,7 +55,7 @@
 	});
 </script>
 
-<svelte:head><title>Musts and maybes</title></svelte:head>
+<svelte:head><title>Finds</title></svelte:head>
 
 {#snippet row(p: Picked<Item | Shared>)}
 	<li>
@@ -76,8 +76,8 @@
 
 <main class="page">
 	<div class="row top">
-		<a class="button plain" href="/?mode={whose.mode}&year={whose.year}" aria-label="Home">‹</a>
-		<h1 class="grow">Musts and maybes</h1>
+		<a class="button plain" href="/" aria-label="Home">‹</a>
+		<h1 class="grow">Finds</h1>
 	</div>
 
 	<div class="row">

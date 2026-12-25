@@ -54,7 +54,7 @@ test('from the card to a showcase, through its acts, and back to where it began'
 test('ranked by night from the ratings, and what is not heard enough', async ({ page }) => {
 	await signIn(page);
 	const id = await ids(page);
-	await page.getByRole('link', { name: 'Showcases, by what you rated' }).click();
+	await page.getByRole('link', { name: 'Showcases by what you rated' }).click();
 	await expect(region(page, 'Not heard enough yet').getByRole('listitem')).toHaveCount(3);
 	await rate(page, id['Low Tide Union'], 'must');
 	await rate(page, id['Dusty Meridian'], 'must');
