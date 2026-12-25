@@ -37,7 +37,16 @@ test('pair, play, choose, go on, pause, and back to the phone', async ({ page })
 	await button(page, 'Resume').click();
 	await expect.poll(async () => (await onTV()).split(' ')[1]).toBe('1');
 
+	const said = page.evaluate(async () => {
+		const seen = new Set<string>();
+		for (let i = 0; i < 40; i++) {
+			seen.add(document.querySelector('.tv [role=status]')?.textContent ?? '');
+			await new Promise((f) => setTimeout(f, 25));
+		}
+		return [...seen];
+	});
 	await button(page, 'Next').click();
+	expect(await said).not.toContain('Something else is on'); // it is on its way
 	const second = await clips(1);
 	await expect.poll(async () => second.includes(await onTV0())).toBe(true);
 	await expect(page.locator('iframe')).toHaveCount(0);

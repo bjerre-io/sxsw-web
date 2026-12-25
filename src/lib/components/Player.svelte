@@ -84,7 +84,9 @@
 
 	// --- On a TV instead: this page is its remote, and silent. ---
 	const FLICK = 500; // somebody going through quickly doesn't send every act to the TV
-	const elsewhere = $derived(!!remote.now && remote.now.video_id !== now?.id && !remote.waiting);
+	// Asked for, or about to be: only after the answer can something else be on.
+	const coming = $derived(remote.waiting || !remote.now || (!!now && remote.now.video_id !== now.id && !remote.wants(now.id)));
+	const elsewhere = $derived(!coming && remote.now?.video_id !== now?.id);
 	$effect(() => {
 		const id = now?.id;
 		if (!remote.tv || !id) return;
@@ -186,13 +188,13 @@
 		{#if remote.tv}
 			<div class="tv" role="group" aria-label="On the TV">
 				<p class="row"><Icon name="tv" /><strong class="grow cut">{remote.tv.name}</strong>
-					<span class="small" role="status">{#if remote.error}{:else if remote.waiting || !remote.now}Waiting for the TV…{:else if elsewhere}Something else is on{:else}{SAYS[remote.now.state]}{/if}</span></p>
+					<span class="small" role="status">{#if remote.error}{:else if coming}Waiting for the TV…{:else if elsewhere}Something else is on{:else if remote.now}{SAYS[remote.now.state]}{/if}</span></p>
 				{#if remote.error}<p class="small" role="alert">{remote.error}</p>{/if}
 				<div class="row wrap">
 					{#if remote.error || elsewhere}
 						<button class="primary" onclick={() => remote.play(act, now.id)}>{remote.error ? 'Try again' : 'Play this'}</button>
 					{:else}
-						<button disabled={!remote.now || remote.waiting || remote.now.state === 'ended'} onclick={() => remote.toggle()}>{remote.now?.state === 'paused' ? 'Resume' : 'Pause'}</button>
+						<button disabled={coming || remote.now?.state === 'ended'} onclick={() => remote.toggle()}>{remote.now?.state === 'paused' ? 'Resume' : 'Pause'}</button>
 					{/if}
 					<button onclick={() => remote.off()}>Play here</button>
 					{#if remote.error}<a class="button" href="https://www.youtube.com/watch?v={now.id}" target="_blank" rel="noopener">Open in YouTube</a>{/if}

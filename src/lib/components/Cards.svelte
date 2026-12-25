@@ -192,7 +192,8 @@
 				},
 				(r, why) => {
 					ratings[id] = r;
-					if (item.id === id) note = r?.note ?? '';
+					// What was typed stays: it is sent again with the next change, or when it is closed.
+					if (item.id === id && !note.trim()) note = r?.note ?? '';
 					error = `${name}: not saved. ${why.message}`;
 				}
 			);

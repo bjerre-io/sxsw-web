@@ -52,6 +52,23 @@ test("a list that isn't there is said in the app's words", async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'Home' })).toBeVisible();
 });
 
+test('a keyword counts at once, for a genre and for a list', async ({ page }) => {
+	await signIn(page);
+	const preview = page.getByRole('region', { name: 'Preview' });
+	const box = page.getByRole('searchbox', { name: 'Keyword' });
+	await box.fill('ireland');
+	await page.getByRole('link', { name: 'Rock 3' }).click();
+	await expect(page).toHaveURL(/genre=Rock&q=ireland$/);
+	await expect(preview.getByRole('heading')).toHaveText('2 acts');
+	await expect(box).toHaveValue('ireland');
+
+	await box.fill('zzz');
+	await page.getByRole('button', { name: /^Start/ }).click();
+	await expect(page.getByRole('alert')).toHaveText('nothing matches this filter');
+	await expect(box).toHaveValue('zzz');
+	await expect(page.getByRole('group', { name: 'Genre', exact: true }).getByRole('link', { name: /^Rock/ })).toHaveAttribute('aria-current', 'true');
+});
+
 test("no genre, SXSW's own words, and nothing found", async ({ page }) => {
 	await signIn(page);
 	const preview = page.getByRole('region', { name: 'Preview' });

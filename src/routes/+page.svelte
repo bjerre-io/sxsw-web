@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { afterNavigate, goto } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
 	import { fields, pick, query } from '#lib/filter.js';
 	import { MODES, modeOf, type Filter } from '#lib/types.js';
@@ -33,6 +33,9 @@
 	// person's: an answer that comes in late doesn't write over it.
 	let q = $state(untrack(() => data.choice.filter.q ?? ''));
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	// What is typed counts at once for a genre or a list, also before the preview has it.
+	const typed = $derived({ ...c, filter: { ...f, q: q.trim() || undefined } });
+	beforeNavigate(() => clearTimeout(timer));
 	afterNavigate((nav) => {
 		if (nav.type !== 'goto') q = c.filter.q ?? '';
 	});
@@ -56,7 +59,7 @@
 <svelte:window onpageshow={() => (starting = false)} />
 
 {#snippet chip(label: string, count: number, to: Filter, on: boolean)}
-	<a class="chip" href={pick(c, to)} aria-current={on ? 'true' : undefined} data-sveltekit-reset="false" data-sveltekit-replacestate>
+	<a class="chip" href={pick(typed, to)} aria-current={on ? 'true' : undefined} data-sveltekit-reset="false" data-sveltekit-replacestate>
 		{label} <span class="n">{count}</span>
 	</a>
 {/snippet}
@@ -171,8 +174,9 @@
 	<p class="by muted small"><img src="/icons/otter.svg" alt="" width="28" height="28" /> bjerre.io</p>
 </main>
 
-<form class="start" method="POST" action="?/start" onsubmit={once}>
-	{#each fields(c) as [name, value] (name)}<input type="hidden" {name} {value} />{/each}
+<!-- The filter is in the address too, so that it is still there when no list is made. -->
+<form class="start" method="POST" action="?/start&{query(typed)}" onsubmit={once}>
+	{#each fields(typed) as [name, value] (name)}<input type="hidden" {name} {value} />{/each}
 	{#if form?.error}<p role="alert" class="skip small">{form.error}</p>{/if}
 	<button class="primary" disabled={!data.items.length}>Start a list of {data.items.length} {data.items.length === 1 ? mode.one : mode.many}</button>
 </form>

@@ -238,6 +238,23 @@ test('a rating that is not saved shows an error and goes back', async ({ page })
 	await expect(press(page, 'Must')).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('a note that is not saved stays in its box, and goes with the next try', async ({ page }) => {
+	await cards(page, music);
+	const mine = async () => (await api(page, 'GET', '/me/ratings')).ratings.map((r: any) => [r.triage, r.note]);
+	await page.getByRole('button', { name: 'Stars and note' }).click();
+	await press(page, 'Must').click();
+	await expect.poll(mine).toEqual([['must', null]]);
+	await page.route('**/api/v1/me/ratings/**', (r) => r.abort());
+	const box = page.getByRole('textbox', { name: 'Note' });
+	await box.pressSequentially('Front row');
+	await expect(page.getByRole('alert')).toContainText('not saved');
+	await expect(box).toHaveValue('Front row');
+	await page.unroute('**/api/v1/me/ratings/**');
+	await page.getByRole('button', { name: 'Stars and note' }).click(); // closes it
+	await expect.poll(mine).toEqual([['must', 'Front row']]);
+	await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test('back to the list while a rating is still on its way: the list shows it', async ({ page }) => {
 	await cards(page, music);
 	await page.route('**/api/v1/me/ratings/**', async (r) => (await new Promise((ok) => setTimeout(ok, 700)), r.continue()));
