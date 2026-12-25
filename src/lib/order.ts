@@ -19,3 +19,12 @@ export function moveShown(order: number[], shown: number[], id: number, before: 
 	}
 	return moveBefore(order, id, before);
 }
+
+/** The order with id back where it was before: after the nearest of those that stood
+ * before it and are still there. */
+export function putBack(order: number[], was: number[], id: number): number[] {
+	const rest = order.filter((x) => x !== id);
+	const before = was.slice(0, Math.max(was.indexOf(id), 0)).findLast((x) => rest.includes(x));
+	const at = before === undefined ? 0 : rest.indexOf(before) + 1;
+	return [...rest.slice(0, at), id, ...rest.slice(at)];
+}

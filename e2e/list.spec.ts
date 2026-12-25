@@ -153,8 +153,15 @@ test('new matches are offered, and added at the end', async ({ page }) => {
 	await page.reload({ waitUntil: 'networkidle' });
 	await expect(page.getByText('1 new match')).toBeVisible();
 	expect(await names(page)).toEqual(before);
+	// Undo after adding: the one taken out comes back to its place, the new one stays.
+	await page.getByRole('button', { name: `Actions for ${before[0]}` }).click();
+	await page.getByRole('button', { name: 'Remove' }).click();
 	await page.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(page.getByText('1 new match')).toBeHidden();
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await saved(page);
+	await expect(page.getByRole('alert')).toBeHidden();
+	await page.reload({ waitUntil: 'networkidle' });
 	const after = await names(page);
 	expect(after.slice(0, -1)).toEqual(before);
 	expect(after.at(-1)).toContain('Rosy Static');

@@ -272,3 +272,12 @@ test('keys: 1 2 3, s then stars, n for the note', async ({ page }) => {
 	await expect.poll(async () => (await api(page, 'GET', '/me/ratings')).ratings.map((r: any) => [r.triage, r.stars, r.note])).toEqual([['maybe', 5, '12 bars']]);
 	await expect(count(page)).toHaveText('1 / 14');
 });
+
+test('the way to the API leads nowhere else', async ({ page }) => {
+	await signIn(page);
+	for (const path of ['v1/years%2F..%2F..%2Fyears', 'v1/..%2Fyears', 'v1/.%2Fyears']) {
+		const r = await page.request.get(`/api/${path}`);
+		expect([r.status(), (await r.json()).error_description]).toEqual([404, 'no such route']);
+	}
+	expect((await page.request.get('/api/v1/years')).status()).toBe(200);
+});

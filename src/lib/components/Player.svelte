@@ -7,9 +7,9 @@
 	// "not started", without an error. Then the card says so and offers a way on.
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import { keep, kept } from '#lib/kept.js';
 	import { remote } from '#lib/remote.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { page } from '$app/state';
 	import { tabs } from '#lib/show.js';
 	import type { Video } from '#lib/types.js';
 
@@ -48,11 +48,7 @@
 	}
 	function toggleSound() {
 		want = muted;
-		try {
-			localStorage.setItem('sound', want ? '1' : '0');
-		} catch {
-			/* private mode: for this card only */
-		}
+		keep('sound', want ? '1' : '0');
 		if (want) {
 			unmute();
 			command('playVideo');
@@ -92,13 +88,15 @@
 	$effect(() => {
 		if (remote.tv && deep && remote.now?.state === 'ended' && remote.now.video_id === now?.id) playOn();
 	});
+	// The address as it is now: going from card to card changes it without the page's knowledge.
+	const toTVs = () => goto(`/tv?from=${encodeURIComponent(location.pathname + location.search)}`);
 	let finding = $state(false);
 	async function toTV() {
 		finding = true;
 		const tv = await remote.find().catch(() => null);
 		finding = false;
 		if (tv) remote.use(tv);
-		else goto(`/tv?from=${encodeURIComponent(location.pathname + location.search)}`);
+		else toTVs();
 	}
 	const SAYS = { playing: 'Playing', paused: 'Paused', ad: 'An ad first', loading: 'Starting', ended: 'Ended' };
 
@@ -159,11 +157,7 @@
 		}
 	}
 	onMount(() => {
-		try {
-			want = localStorage.getItem('sound') !== '0';
-		} catch {
-			/* private mode */
-		}
+		want = kept('sound') !== '0';
 		loaded(); // the frame of the first page may have loaded before this ran
 		return () => {
 			clearInterval(hello);
@@ -190,7 +184,7 @@
 					{/if}
 					<button onclick={() => remote.off()}>Play here</button>
 					{#if remote.error}<a class="button" href="https://www.youtube.com/watch?v={now.id}" target="_blank" rel="noopener">Open in YouTube</a>{/if}
-					<a class="button plain more" href="/tv?from={encodeURIComponent(page.url.pathname + page.url.search)}">TVs</a>
+					<button class="plain more" onclick={toTVs}>TVs</button>
 				</div>
 			</div>
 		{:else}
@@ -230,7 +224,7 @@
 	iframe { width: 100%; height: 100%; border: 0; display: block; }
 	.tv { background: var(--night); color: #fff; padding: 0.9rem; display: grid; gap: 0.6rem; }
 	.tv button:not(.primary), .tv a { color: var(--fg); }
-	.tv .more { color: #fff; padding: 0 0.5rem; margin-left: auto; }
+	.tv button.more:not(.primary) { color: #fff; padding: 0 0.5rem; margin-left: auto; }
 	.wrap { flex-wrap: wrap; }
 	.tv [role='alert']::first-letter { text-transform: uppercase; }
 	.bar { padding: 0.4rem 0.9rem 0; }

@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import { call } from '#lib/client.js';
-	import { moveBefore, moveShown } from '#lib/order.js';
+	import { moveBefore, moveShown, putBack } from '#lib/order.js';
 	import { modeOf, TRIAGES, type Item } from '#lib/types.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import ItemRow from '#lib/components/ItemRow.svelte';
@@ -33,13 +33,15 @@
 	// to what the server has.
 	let queue: Promise<unknown> = Promise.resolve();
 	let saving = $state(0);
-	function save(change: Record<string, unknown>, reload = false) {
+	type Change = Record<string, unknown>;
+	/** A change that depends on what the list is by then is worked out when its turn comes. */
+	function save(change: Change | (() => Change), reload = false) {
 		error = '';
 		const id = list.id;
 		saving++;
 		queue = queue.then(async () => {
 			try {
-				await call('PATCH', `/me/lists/${id}`, change);
+				await call('PATCH', `/me/lists/${id}`, typeof change === 'function' ? change() : change);
 				if (reload) await refreshAll();
 			} catch (e) {
 				const why = e instanceof Error ? e.message : String(e);
@@ -67,11 +69,18 @@
 		opened = null;
 		save({ remove: [it.id] });
 	}
-	function putBack() {
+	function restore() {
 		if (!undo) return;
-		items = undo.items;
-		save({ add: [undo.id], order: ids(undo.items) });
+		const { id, items: was } = undo;
 		undo = null;
+		const back = () => {
+			const by = new Map([...was, ...items].map((x) => [x.id, x]));
+			const order = putBack(ids(items), ids(was), id);
+			items = order.map((x) => by.get(x)!);
+			return order;
+		};
+		back();
+		save(() => ({ add: [id], order: back() }));
 	}
 	function step(id: number, by: 1 | -1) {
 		const i = shown.findIndex((x) => x.id === id);
@@ -206,7 +215,7 @@
 
 	{#if error}<p class="skip" role="alert">{error}</p>{/if}
 	{#if undo}
-		<div class="note row" role="status"><span class="grow">{undo.name} is out of the list</span><button onclick={putBack}>Undo</button></div>
+		<div class="note row" role="status"><span class="grow">{undo.name} is out of the list</span><button onclick={restore}>Undo</button></div>
 	{/if}
 
 	{#if shown.length}

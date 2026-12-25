@@ -1,7 +1,7 @@
 <script lang="ts">
 	// What is known about an act, a film or a speaker. Anything missing is left out:
 	// about half the acts have no figures, no style and no video.
-	import { day, join, num } from '#lib/show.js';
+	import { day, join, num, STREAMS } from '#lib/show.js';
 	import type { Snippet } from 'svelte';
 	import Press from '#lib/components/Press.svelte';
 	import type { Artist, Film, Item, Mode, Speaker } from '#lib/types.js';
@@ -42,7 +42,7 @@
 				['Section', film.genre],
 				['Premiere', film.premiere_status],
 				['In cinemas', film.theater_release_date && day(film.theater_release_date)],
-				...Object.entries(film.streaming ?? {})
+				...Object.entries(film.streaming ?? {}).map(([k, v]): [string, string] => [STREAMS[k] ?? k, v])
 			);
 		} else if (speaker) {
 			const s = speaker.session;

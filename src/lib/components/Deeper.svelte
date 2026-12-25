@@ -6,13 +6,14 @@
 	import { call } from '#lib/client.js';
 	import { Saver } from '#lib/saver.js';
 	import { length, SITES, tabs } from '#lib/show.js';
-	import { TRIAGES, type Artist, type Item, type Look, type Rating } from '#lib/types.js';
+	import type { Artist, Item, Look, Rating } from '#lib/types.js';
 	import ItemRow from '#lib/components/ItemRow.svelte';
 	import Opinions from '#lib/components/Opinions.svelte';
 	import Armadillo from '#lib/components/Armadillo.svelte';
 	import Press from '#lib/components/Press.svelte';
 	import Player from '#lib/components/Player.svelte';
-	import Star from '#lib/components/Star.svelte';
+	import RatingBar from '#lib/components/RatingBar.svelte';
+	import Stars from '#lib/components/Stars.svelte';
 
 	interface Deep {
 		card: Artist;
@@ -151,16 +152,8 @@
 		{#if problem}<p class="skip small" role="alert">{problem}</p>{/if}
 		{#if look}<Opinions {look} />{/if}
 		<!-- Above the bar, as on the card: the lowest row can end up under an installed app's navigation bar. -->
-		<div class="stars" role="group" aria-label="Stars" title={rating ? undefined : 'Choose must, maybe or skip first'}>
-			{#each [1, 2, 3, 4, 5] as n (n)}
-				<button class="plain" aria-label="{n} {n === 1 ? 'star' : 'stars'}" aria-pressed={rating?.stars === n} disabled={!rating} onclick={() => rate({ stars: rating?.stars === n ? null : n })}><Star full={n <= (rating?.stars ?? 0)} /></button>
-			{/each}
-		</div>
-		<div class="bar" role="group" aria-label="Rating">
-			{#each TRIAGES as t (t.triage)}
-				<button class={['rate', t.triage]} aria-pressed={rating?.triage === t.triage} onclick={() => rate({ triage: t.triage })}>{t.label}</button>
-			{/each}
-		</div>
+		<div class="stars"><Stars {rating} give={(stars) => rate({ stars })} /></div>
+		<RatingBar {rating} choose={(triage) => rate({ triage })} />
 	</div>
 </footer>
 
@@ -177,13 +170,5 @@
 	.near { color: inherit; text-decoration: none; min-height: var(--tap); padding: 0.2rem 0; }
 	footer { position: fixed; inset: auto 0 0; border-top: 1px solid var(--line); background: var(--bg); padding: 0.5rem max(0.6rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left)); }
 	.inner { max-width: 760px; margin: 0 auto; display: grid; gap: 0.3rem; }
-	.bar { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.4rem; }
-	.bar button { min-height: 54px; font-weight: 600; }
-	.rate.must { --c: var(--must); }
-	.rate.maybe { --c: var(--maybe); }
-	.rate.skip { --c: var(--skip); }
-	.rate { color: var(--c); }
-	.rate[aria-pressed='true'] { background: var(--c); border-color: var(--c); color: var(--bg); }
 	.stars { display: flex; justify-content: center; }
-	.stars button { font-size: 1.6rem; color: var(--star); }
 </style>

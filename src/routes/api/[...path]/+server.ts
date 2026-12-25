@@ -13,7 +13,8 @@ const proxy: RequestHandler = async (event) => {
 	if ((site && site !== 'same-origin') || (request.method !== 'GET' && origin !== url.origin)) {
 		return Response.json({ error: 'forbidden', error_description: 'cross-site request' }, { status: 403 });
 	}
-	if (!params.path.startsWith('v1/')) return Response.json({ error: 'not_found', error_description: 'no such route' }, { status: 404 });
+	// A segment of dots (an encoded slash can hide it) would lead out of /v1.
+	if (!params.path.startsWith('v1/') || params.path.split('/').some((s) => s === '.' || s === '..')) return Response.json({ error: 'not_found', error_description: 'no such route' }, { status: 404 });
 	const headers = new Headers();
 	for (const h of FORWARD) {
 		const v = request.headers.get(h);

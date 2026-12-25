@@ -49,6 +49,17 @@ export function length(seconds: number): string {
 	return h ? `${h}:${two(m)}:${two(seconds % 60)}` : `${m}:${two(seconds % 60)}`;
 }
 
+/** Where a film streams, as the tracker names the services. */
+export const STREAMS: Record<string, string> = {
+	netflix: 'Netflix',
+	hulu_disney_plus: 'Hulu / Disney+',
+	prime_video: 'Prime Video',
+	apple_tv_plus: 'Apple TV+',
+	max: 'HBO Max',
+	peacock: 'Peacock',
+	other: 'Elsewhere'
+};
+
 /** The names of the pages an act may have elsewhere. */
 export const SITES: Record<string, string> = {
 	bandcamp: 'Bandcamp',

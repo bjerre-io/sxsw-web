@@ -95,7 +95,7 @@ export interface Filter {
 	q?: string;
 }
 
-export interface GenreCount {
+interface GenreCount {
 	genre: string;
 	count: number;
 	styles?: { style: string; count: number }[];
@@ -133,7 +133,7 @@ export interface FullList extends List {
 	new: Item[];
 }
 
-export interface Dated {
+interface Dated {
 	title: string;
 	date: string | null;
 }

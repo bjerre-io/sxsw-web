@@ -68,7 +68,7 @@ test('YouTube is not open on the TV; the crew shares it; only its owner forgets 
 	await button(ben, 'Try again').click();
 	await expect(tv(ben).getByRole('status')).toHaveText(/Playing|Starting/);
 
-	await tv(ben).getByRole('link', { name: 'TVs' }).click();
+	await tv(ben).getByRole('button', { name: 'TVs' }).click();
 	const row = (p: Page) => p.getByRole('list', { name: 'TVs' }).getByRole('listitem');
 	await expect(row(ben)).toContainText('Den · from your crew');
 	await expect(button(ben, 'Forget…')).toHaveCount(0);
@@ -77,4 +77,30 @@ test('YouTube is not open on the TV; the crew shares it; only its owner forgets 
 	await button(page, 'Forget it').click();
 	await expect(row(page)).toHaveCount(0);
 	await ben.context().close();
+});
+
+test('back to the phone while the TV still starts: it stops; TVs leads back to the card in sight', async ({ page }) => {
+	await onTV(false);
+	const list = await newList(page);
+	await api(page, 'POST', '/me/tvs', { code: tvCode(), name: 'Den' });
+	await open(page, `/l/${list}/1`);
+	let started = false;
+	await page.route('**/me/tvs/*/play', async (r) => {
+		const answer = await r.fetch();
+		started = true;
+		await new Promise((f) => setTimeout(f, 600));
+		await r.fulfill({ response: answer });
+	});
+	await button(page, 'Play on a TV').click();
+	await expect.poll(() => started).toBe(true);
+	await button(page, 'Play here').click();
+	expect((await onTV()).split(' ')[1]).toBe('1');
+	await expect.poll(async () => (await onTV()).split(' ')[1]).toBe('2');
+
+	await button(page, 'Play on a TV').click();
+	await button(page, 'Next').click();
+	await button(page, 'TVs').click();
+	await expect(page).toHaveURL(/\/tv\?/);
+	await page.getByRole('link', { name: 'Back' }).click();
+	await expect(page).toHaveURL(`/l/${list}/2`);
 });

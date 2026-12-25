@@ -2,9 +2,10 @@
 // (docver sxsw-web changes/first-version.md, "Playing on the TV"). One for the whole app, so
 // that it stays on from card to card. Only ever changed in the browser.
 import { call } from './client.js';
+import { keep, kept } from './kept.js';
 import type { TV } from './types.js';
 
-export interface OnTV {
+interface OnTV {
 	state: 'playing' | 'paused' | 'ad' | 'loading' | 'ended';
 	video_id: string;
 	at: number;
@@ -30,21 +31,13 @@ class Remote {
 	/** The TV to play on: the last one used, or the only one; null when one has to be chosen. */
 	async find(): Promise<TV | null> {
 		const { tvs } = await call<{ tvs: TV[] }>('GET', '/me/tvs');
-		let last = 0;
-		try {
-			last = Number(localStorage.getItem(LAST));
-		} catch {
-			/* private mode */
-		}
+		const last = Number(kept(LAST));
 		return tvs.find((t) => t.id === last) ?? (tvs.length === 1 ? tvs[0] : null);
 	}
 
 	use(tv: TV) {
-		try {
-			localStorage.setItem(LAST, String(tv.id));
-		} catch {
-			/* private mode */
-		}
+		keep(LAST, String(tv.id));
+		if (this.tv && this.tv.id !== tv.id) this.off();
 		this.tv = tv;
 		this.now = null;
 		this.error = '';
@@ -57,7 +50,10 @@ class Remote {
 		clearTimeout(this.#timer);
 		this.tv = this.now = this.#want = null;
 		this.error = '';
-		if (tv && now && now.state !== 'ended') call('POST', `/me/tvs/${tv.id}/pause`).catch(() => {});
+		if (tv && now && now.state !== 'ended') this.#pause(tv);
+	}
+	#pause(tv: TV) {
+		call('POST', `/me/tvs/${tv.id}/pause`).catch(() => {});
 	}
 
 	wants(video: string) {
@@ -82,6 +78,8 @@ class Remote {
 			try {
 				const { now } = await call<{ now: OnTV }>('POST', `/me/tvs/${tv.id}/play`, { artist_id: done.act, video_id: done.video });
 				if (this.tv === tv && this.#want === done) this.now = now;
+				// Left while the TV was still starting: it plays for nobody.
+				else if (this.tv?.id !== tv.id) this.#pause(tv);
 			} catch (e) {
 				if (this.tv === tv && this.#want === done) {
 					this.now = null;

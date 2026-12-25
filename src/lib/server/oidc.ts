@@ -29,12 +29,12 @@ export function discover(env: Env): Promise<Discovery> {
 	return discovery;
 }
 
-export async function challenge(verifier: string): Promise<string> {
+async function challenge(verifier: string): Promise<string> {
 	const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
 	return base64url.encode(new Uint8Array(h));
 }
 
-export function redirectURI(env: Env) {
+function redirectURI(env: Env) {
 	return env.PUBLIC_URL.replace(/\/$/, '') + '/auth/callback';
 }
 

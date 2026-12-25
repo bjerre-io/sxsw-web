@@ -116,3 +116,29 @@ test('a clip that is not theirs: dropped after asking, by those who may', async 
 	expect((await api(ben, 'DELETE', `/artists/${act.split('/')[2]}/videos/songKKKKKK1`)).error).toBe('forbidden');
 	await context.close();
 });
+
+test('a rating that is still being saved on the way back reaches the card, which stays where it is', async ({ page }) => {
+	const id = await newList(page, { year: 2027, mode: 'music', filter: {} });
+	await open(page, `/l/${id}/1`);
+	const rating = page.getByRole('group', { name: 'Rating' });
+	await page.route('**/me/ratings/artist/*', async (r) => {
+		if (r.request().method() === 'PUT') await new Promise((f) => setTimeout(f, 700));
+		await r.continue();
+	});
+	await page.getByRole('link', { name: 'Listen deeper' }).click();
+	await expect(page).toHaveURL(/\/act\//);
+	await rating.getByRole('button', { name: 'Must' }).click();
+	await page.getByRole('link', { name: 'Back' }).click();
+	await expect(page).toHaveURL(`/l/${id}/1`);
+	await page.keyboard.press('ArrowRight'); // on already when the save arrives
+	await expect(page.locator('.count')).toHaveText('2 / 14');
+	await page.waitForTimeout(1200);
+	await expect(page.locator('.count')).toHaveText('2 / 14');
+	await expect(title(page)).toHaveText('Broken Lanterns');
+
+	await page.keyboard.press('ArrowLeft');
+	await expect(rating.getByRole('button', { name: 'Must' })).toHaveAttribute('aria-pressed', 'true');
+	await page.getByRole('button', { name: 'Stars and note' }).click();
+	await page.getByRole('button', { name: '4 stars' }).click();
+	await expect.poll(async () => (await api(page, 'GET', '/me/ratings')).ratings.map((r: any) => [r.triage, r.stars])).toEqual([['must', 4]]);
+});

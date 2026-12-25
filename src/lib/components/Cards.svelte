@@ -4,6 +4,7 @@
 	import { goto, refreshAll } from '$app/navigation';
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { call } from '#lib/client.js';
+	import { keep, kept } from '#lib/kept.js';
 	import { research } from '#lib/research.js';
 	import { Saver } from '#lib/saver.js';
 	import { tabs } from '#lib/show.js';
@@ -16,7 +17,9 @@
 	import Facts from '#lib/components/Facts.svelte';
 	import NowPlaying from '#lib/components/NowPlaying.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import RatingBar from '#lib/components/RatingBar.svelte';
 	import Star from '#lib/components/Star.svelte';
+	import Stars from '#lib/components/Stars.svelte';
 
 	type Card = Artist | Film | Speaker;
 	interface Cards {
@@ -44,7 +47,12 @@
 	const list = $derived(data.list);
 	const mode = $derived(modeOf(list.mode));
 	const items = $derived(list.items);
-	let index = $derived(data.index);
+	// Known by its id: when the page's data is loaded again the list may have changed.
+	let shown = $state(untrack(() => data.list.items[data.index].id));
+	const index = $derived.by(() => {
+		const i = items.findIndex((x) => x.id === shown);
+		return i < 0 ? data.index : i;
+	});
 	const item = $derived(items[index]);
 
 	// --- Cards: this one and its neighbours, loaded once each. ---
@@ -59,14 +67,14 @@
 		}
 		return p;
 	}
-	let card: Card | null = $derived(data.card);
+	let loaded: Card | null = $state.raw(null);
+	const card = $derived([data.card, loaded].find((c) => c?.id === item.id) ?? null);
 	let problem = $state('');
 	async function show(id: number) {
 		problem = '';
-		card = null;
 		try {
 			const c = await fetchCard(id);
-			if (item.id === id) card = c;
+			if (item.id === id) loaded = c;
 		} catch (e) {
 			if (item.id === id) problem = e instanceof Error ? e.message : String(e);
 		}
@@ -79,7 +87,7 @@
 		clearTimeout(timer);
 		if (to < 0 || to >= items.length || to === index) return;
 		flushNote();
-		index = to;
+		shown = items[to].id;
 		open = false;
 		show(items[to].id);
 		scroller?.scrollTo(0, 0);
@@ -151,6 +159,21 @@
 	let error = $state('');
 	let ratings: Record<number, Rating | null> = $state(untrack(() => Object.fromEntries(data.list.items.map((x) => [x.id, x.rating]))));
 	const rating = $derived(ratings[item.id] ?? null);
+	// Loaded again: an act may have been rated elsewhere (in Listen deeper, on another
+	// device). What was changed on this page is newer.
+	let known = untrack(() => data.list);
+	$effect(() => {
+		const fresh = data.list;
+		if (fresh === known) return;
+		known = fresh;
+		untrack(() => {
+			const untouched = note === (rating?.note ?? '');
+			for (const x of fresh.items) if (!turn(x.id)) ratings[x.id] = x.rating;
+			if (untouched) note = rating?.note ?? '';
+			if (!card) show(item.id);
+			look(item.id);
+		});
+	});
 
 	function rate(r: Rating | null) {
 		error = '';
@@ -194,11 +217,7 @@
 	}
 	function setAdvance(on: boolean) {
 		advance = on;
-		try {
-			localStorage.setItem('advance', on ? '1' : '0');
-		} catch {
-			/* private mode: for this visit only */
-		}
+		keep('advance', on ? '1' : '0');
 	}
 
 	// --- Stars and note, behind a tap ---
@@ -211,7 +230,7 @@
 		await tick();
 		if (focusNote) noteBox?.focus();
 	}
-	const star = (n: number) => rating && rate({ ...rating, stars: rating.stars === n ? null : n });
+	const star = (stars: number | null) => rating && rate({ ...rating, stars });
 	function flushNote() {
 		clearTimeout(noteTimer);
 		const text = note.trim() || null;
@@ -241,7 +260,7 @@
 		const digit = /^[1-5]$/.test(e.key) ? Number(e.key) : 0;
 		if (e.key === 'ArrowRight') go(index + 1);
 		else if (e.key === 'ArrowLeft') go(index - 1);
-		else if (starKey && digit) star(digit);
+		else if (starKey && digit) star(rating?.stars === digit ? null : digit);
 		else if (digit && digit <= 3) triage(TRIAGES[digit - 1].triage);
 		else if (e.key === 'n') more(true);
 		else if (e.key === 's') {
@@ -278,11 +297,7 @@
 	}
 
 	onMount(() => {
-		try {
-			advance = localStorage.getItem('advance') !== '0';
-		} catch {
-			/* private mode */
-		}
+		advance = kept('advance') !== '0';
 		cards.set(item.id, Promise.resolve(data.card));
 		arrived();
 		// The leader may have come here from elsewhere.
@@ -339,11 +354,7 @@
 			<div class="more" role="group" aria-label="Stars and note">
 				{#if !rating}<p class="muted small">Choose must, maybe or skip first.</p>{/if}
 				<div class="row">
-					<div class="stars grow" role="group" aria-label="Stars">
-						{#each [1, 2, 3, 4, 5] as n (n)}
-							<button class="plain" aria-label="{n} {n === 1 ? 'star' : 'stars'}" aria-pressed={rating?.stars === n} disabled={!rating} onclick={() => star(n)}><Star full={n <= (rating?.stars ?? 0)} /></button>
-						{/each}
-					</div>
+					<div class="grow"><Stars {rating} give={star} /></div>
 					<button onclick={clear} disabled={!rating}>Clear</button>
 				</div>
 				<textarea rows="2" maxlength="2000" placeholder="Note" aria-label="Note" disabled={!rating} bind:this={noteBox} bind:value={note} oninput={typed} onchange={flushNote}></textarea>
@@ -354,12 +365,9 @@
 			</div>
 		{/if}
 		{#if others}<Opinions look={others} />{/if}
-		<div class="bar" role="group" aria-label="Rating">
-			{#each TRIAGES as t (t.triage)}
-				<button class={['rate', t.triage]} aria-pressed={rating?.triage === t.triage} onclick={() => triage(t.triage)}>{t.label}</button>
-			{/each}
+		<RatingBar {rating} choose={triage}>
 			<button class="toggle" aria-label="Stars and note" aria-expanded={open} onclick={() => (open ? (flushNote(), (open = false)) : more())}><Star full={!!rating?.stars} n={rating?.stars ?? undefined} />{#if rating?.note}<Icon name="note" />{/if}</button>
-		</div>
+		</RatingBar>
 		{#if !follow}<div class="moves">
 			<button disabled={index === 0} onclick={() => go(index - 1)}><Icon name="left" /> Previous</button>
 			<button disabled={index === items.length - 1} onclick={() => go(index + 1)}>Next <Icon name="right" /></button>
@@ -378,18 +386,9 @@
 	main { overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; }
 	.facts { padding: 0.9rem; display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); }
 	footer { padding: 0.5rem max(0.6rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left)); border-top: 1px solid var(--line); background: var(--bg); display: grid; gap: 0.5rem; }
-	.bar { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 0.4rem; }
-	.bar button { min-height: 54px; font-weight: 600; }
-	.rate.must { --c: var(--must); }
-	.rate.maybe { --c: var(--maybe); }
-	.rate.skip { --c: var(--skip); }
-	.rate { color: var(--c); }
-	.rate[aria-pressed='true'] { background: var(--c); border-color: var(--c); color: var(--bg); }
 	.moves { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
 	.toggle { min-width: 58px; }
 	.more { display: grid; gap: 0.5rem; }
-	.stars { display: flex; }
-	.stars button { font-size: 1.6rem; color: var(--star); }
 	textarea { width: 100%; resize: vertical; }
 	input[type='checkbox'] { min-height: 0; width: 1.2rem; height: 1.2rem; }
 	label { min-height: var(--tap); }
