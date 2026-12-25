@@ -7,7 +7,7 @@ export default defineConfig({
 	testDir: 'e2e',
 	timeout: 30_000,
 	fullyParallel: true,
-	workers: 4, // one backend; each worker has its own people (helpers.ts), at most 6
+	workers: 6, // one backend; each worker has its own people (helpers.ts): no more than 6
 	use: {
 		baseURL: process.env.BASE_URL,
 		viewport: { width: 390, height: 844 },

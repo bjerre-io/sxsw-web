@@ -63,8 +63,9 @@ test('ranked by night from the ratings, and what is not heard enough', async ({ 
 	await expect(bills(page, 'Tue 16 March')).toHaveText(['Porch Party', 'Tape Hiss Night']);
 	await expect(region(page, 'Tue 16 March').getByRole('listitem').first()).toContainText('2 musts · 2 of 2 rated');
 	await expect(bills(page, 'Not heard enough yet')).toHaveText(['Late Machines']);
-	await page.getByRole('button', { name: 'Hear the rest of Late Machines' }).click();
+	await page.getByRole('button', { name: 'Hear the rest of Late Machines' }).dblclick();
 	await expect(title(page)).toHaveText('Juniper Static');
+	expect((await api(page, 'GET', '/me/lists')).lists).toHaveLength(1);
 	await open(page, '/showcases?year=2026');
 	await expect(page.getByText('No lineups for 2026 yet')).toBeVisible();
 });

@@ -370,7 +370,7 @@
 		</RatingBar>
 		{#if !follow}<div class="moves">
 			<button disabled={index === 0} onclick={() => go(index - 1)}><Icon name="left" /> Previous</button>
-			<button disabled={index === items.length - 1} onclick={() => go(index + 1)}>Next <Icon name="right" /></button>
+			{#if index < items.length - 1}<button onclick={() => go(index + 1)}>Next <Icon name="right" /></button>{:else}<a class="button" href={back.href}>Done</a>{/if}
 		</div>{/if}
 	</footer>
 </div>

@@ -22,7 +22,7 @@ test('the preview narrows by genre, style and keyword, and starts a list', async
 	await expect(preview.getByRole('heading')).toHaveText('1 act');
 	await expect(page.getByRole('searchbox', { name: 'Keyword' })).toHaveValue('ireland');
 
-	await page.getByRole('button', { name: 'Start a list of 1 act' }).click();
+	await page.getByRole('button', { name: 'Start a list of 1 act' }).dblclick();
 	await expect(page).toHaveURL(/\/l\/\d+$/);
 	await page.goto('/');
 	await expect(page.getByRole('region', { name: 'Your lists' }).getByRole('listitem')).toHaveCount(1);

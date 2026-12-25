@@ -47,8 +47,13 @@
 			now ? 0 : 250
 		);
 	}
+	// Tapped twice is one list. Back on this page it may be used again.
+	let starting = false;
+	const once = (e: SubmitEvent) => (starting ? e.preventDefault() : (starting = true));
 	const same = (a: Filter, b: Filter) => a.genre === b.genre && !a.listed === !b.listed && !a.none === !b.none;
 </script>
+
+<svelte:window onpageshow={() => (starting = false)} />
 
 {#snippet chip(label: string, count: number, to: Filter, on: boolean)}
 	<a class="chip" href={pick(c, to)} aria-current={on ? 'true' : undefined} data-sveltekit-reset="false" data-sveltekit-replacestate>
@@ -166,7 +171,7 @@
 	<p class="by muted small"><img src="/icons/otter.svg" alt="" width="28" height="28" /> bjerre.io</p>
 </main>
 
-<form class="start" method="POST" action="?/start">
+<form class="start" method="POST" action="?/start" onsubmit={once}>
 	{#each fields(c) as [name, value] (name)}<input type="hidden" {name} {value} />{/each}
 	{#if form?.error}<p role="alert" class="skip small">{form.error}</p>{/if}
 	<button class="primary" disabled={!data.items.length}>Start a list of {data.items.length} {data.items.length === 1 ? mode.one : mode.many}</button>

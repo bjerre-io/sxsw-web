@@ -82,7 +82,7 @@ test('a crew: make it, invite, join signed out, and rate without influence', asy
 	await ben.getByRole('button', { name: 'Leave…' }).click();
 	await ben.getByRole('button', { name: 'Leave', exact: true }).click();
 	await expect(ben.getByRole('heading', { name: 'Rate together' })).toBeVisible();
-	await page.reload();
+	await open(page, '/crew');
 	await expect(page.getByRole('list', { name: 'Members' }).getByRole('listitem')).toHaveText(['Ann · you']);
 	await page.getByRole('button', { name: 'Make a join link' }).click();
 	await page.getByRole('button', { name: 'Withdraw' }).click();

@@ -39,7 +39,8 @@ test('swipe, buttons and arrow keys each move one; the ends stop', async ({ page
 	await expect(page).toHaveURL(/\/2$/);
 	await page.getByRole('button', { name: 'Next' }).click();
 	await expect(name(page)).toHaveText('Cobalt Choir');
-	await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Next' })).toBeHidden();
+	await expect(page.getByRole('link', { name: 'Done' })).toHaveAttribute('href', /^\/l\/\d+$/);
 	await swipe(page, -200);
 	await page.keyboard.press('ArrowRight');
 	await expect(count(page)).toHaveText('3 / 3');

@@ -25,8 +25,11 @@
 	const unrated = (s: Showcase) => s.acts.some((a) => a.item && !a.item.rating);
 	const rated = (s: Showcase) => `${s.standing.counted} of ${s.standing.acts} rated${data.of === 'crew' ? ' by all' : ''}`;
 
+	let busy = $state(false);
 	let error = $state('');
 	async function hear(s: Showcase) {
+		if (busy) return;
+		busy = true;
 		error = '';
 		try {
 			const { id } = await call<{ id: number }>('POST', `/me/showcases/${s.id}/list`, { what: 'rest' });
@@ -34,12 +37,13 @@
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		}
+		busy = false;
 	}
 </script>
 
 <svelte:head><title>Showcases {data.year}</title></svelte:head>
 
-<main class="page">
+<main class="page" aria-busy={busy}>
 	<header class="row top">
 		<a class="button plain" href="/" aria-label="Home">‹</a>
 		<h1 class="grow">Showcases</h1>
@@ -95,7 +99,7 @@
 							<span class="small">{join(s.date && day(s.date), s.start_time, s.venue)}</span>
 							<span class="muted small">{rated(s)}</span>
 						</a>
-						{#if unrated(s)}<button aria-label="Hear the rest of {s.name}" onclick={() => hear(s)}>Hear the rest</button>{/if}
+						{#if unrated(s)}<button aria-label="Hear the rest of {s.name}" disabled={busy} onclick={() => hear(s)}>Hear the rest</button>{/if}
 					</li>
 				{/each}
 			</ul>
