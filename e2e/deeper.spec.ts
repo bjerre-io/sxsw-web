@@ -62,12 +62,23 @@ test('one YouTube stops: said, and on to the next unless played again', async ({
 	await expect(frame(page)).toHaveAttribute('src', /embed\/songKKKKKK2/, { timeout: 10_000 });
 });
 
+test('a playlist that may be another act\'s is not linked', async ({ page }) => {
+	await kite(page);
+	await deeper(page);
+	await page.getByRole('main').getByRole('link', { name: 'Cobalt Choir' }).click();
+	await expect(title(page)).toHaveText('Cobalt Choir');
+	await expect(page.getByRole('link', { name: 'Spotify' })).toHaveCount(0);
+});
+
 test('pages elsewhere, acts close to it, and rating without moving on', async ({ page }) => {
 	const card = await kite(page);
 	await deeper(page);
-	const spotify = page.getByRole('link', { name: 'Spotify' });
-	await expect(spotify).toHaveAttribute('href', 'https://open.spotify.com/artist/kite');
+	const spotify = page.getByRole('link', { name: 'Spotify', exact: true });
+	await expect(spotify).toHaveAttribute('href', `https://open.spotify.com/artist/${'K'.repeat(22)}`);
 	await expect(spotify).toHaveAttribute('rel', /noopener/);
+	const thisIs = page.getByRole('link', { name: 'This Is Kite Republic on Spotify' });
+	await expect(thisIs).toHaveAttribute('href', `https://open.spotify.com/playlist/${'T'.repeat(22)}`);
+	await expect(thisIs).toHaveAttribute('target', '_blank');
 	await expect(page.getByRole('link', { name: 'Bandcamp' })).toBeVisible();
 
 	const bar = page.getByRole('group', { name: 'Rating' });

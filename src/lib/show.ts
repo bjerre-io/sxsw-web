@@ -62,6 +62,7 @@ export const STREAMS: Record<string, string> = {
 
 /** The names of the pages an act may have elsewhere. */
 export const SITES: Record<string, string> = {
+	spotify_playlist: 'This Is on Spotify',
 	bandcamp: 'Bandcamp',
 	spotify: 'Spotify',
 	apple: 'Apple Music',

@@ -30,6 +30,8 @@
 	let chosen: string | null = $state(null);
 	const now = $derived(clips.find((c) => c.id === chosen) ?? clips[0]);
 	const links = $derived((act.links ?? []).filter((l) => SITES[l.site] && l.url.startsWith('https://')));
+	// What Spotify calls the playlist it makes of an act.
+	const label = (site: string) => (site === 'spotify_playlist' ? `This Is ${act.name} on Spotify` : SITES[site]);
 	const near = $derived(
 		[
 			{ title: 'Listeners also like', items: data.listeners },
@@ -132,7 +134,7 @@
 		<section>
 			<h2>Elsewhere</h2>
 			<div class="chips">
-				{#each links as l (l.site)}<a class="chip" href={l.url} target="_blank" rel="noopener noreferrer">{SITES[l.site]}</a>{/each}
+				{#each links as l (l.site)}<a class="chip" href={l.url} target="_blank" rel="noopener noreferrer">{label(l.site)}</a>{/each}
 			</div>
 		</section>
 	{/if}
