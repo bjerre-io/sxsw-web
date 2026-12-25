@@ -5,7 +5,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { call } from '#lib/client.js';
 	import { Saver } from '#lib/saver.js';
-	import { length, SITES, tabs } from '#lib/show.js';
+	import { length, tabs } from '#lib/show.js';
 	import type { Artist, Item, Look, Rating } from '#lib/types.js';
 	import ItemRow from '#lib/components/ItemRow.svelte';
 	import Opinions from '#lib/components/Opinions.svelte';
@@ -13,6 +13,7 @@
 	import Press from '#lib/components/Press.svelte';
 	import Player from '#lib/components/Player.svelte';
 	import RatingBar from '#lib/components/RatingBar.svelte';
+	import Services from '#lib/components/Services.svelte';
 	import Stars from '#lib/components/Stars.svelte';
 
 	interface Deep {
@@ -29,9 +30,6 @@
 	const clips = $derived(tabs(act.videos, true));
 	let chosen: string | null = $state(null);
 	const now = $derived(clips.find((c) => c.id === chosen) ?? clips[0]);
-	const links = $derived((act.links ?? []).filter((l) => SITES[l.site] && l.url.startsWith('https://')));
-	// What Spotify calls the playlist it makes of an act.
-	const label = (site: string) => (site === 'spotify_playlist' ? `This Is ${act.name} on Spotify` : SITES[site]);
 	const near = $derived(
 		[
 			{ title: 'Listeners also like', items: data.listeners },
@@ -101,6 +99,7 @@
 	{#if now}
 		<section aria-label="Clips">
 			<Player act={act.id} videos={act.videos} name={act.name} deep bind:chosen />
+			<Services {act} />
 			<ol class="clips">
 				{#each clips as c (c.id)}
 					<li>
@@ -126,18 +125,10 @@
 		</section>
 	{:else}
 		<p class="muted">No clips of {act.name} yet.</p>
+		<Services {act} />
 	{/if}
 
 	<Press act={act.id} full />
-
-	{#if links.length}
-		<section>
-			<h2>Elsewhere</h2>
-			<div class="chips">
-				{#each links as l (l.site)}<a class="chip" href={l.url} target="_blank" rel="noopener noreferrer">{label(l.site)}</a>{/each}
-			</div>
-		</section>
-	{/if}
 
 	{#each near as g (g.title)}
 		<section>
@@ -160,7 +151,7 @@
 </footer>
 
 <style>
-	main.page { padding-bottom: calc(12rem + env(safe-area-inset-bottom)); }
+	main.page { --margin: 0.9rem; padding-bottom: calc(12rem + env(safe-area-inset-bottom)); }
 	h1 { overflow-wrap: anywhere; }
 	h2 { margin-bottom: 0.4rem; }
 	.clips { margin-top: 0.5rem; }

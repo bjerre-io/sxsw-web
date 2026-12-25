@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { day, join, length, local, num, tabs } from './show.js';
+import { day, join, length, local, num, services, tabs } from './show.js';
 
 test('dates, numbers and joined parts', () => {
 	expect(day('2027-03-13')).toBe('Sat 13 March');
@@ -16,6 +16,22 @@ test('tabs: SXSW, Popular up to 3, Live up to 2, in that order', () => {
 	expect(tabs([1, 2, 3, 4].map((n) => v('popular', n)), true)).toHaveLength(4); // listening deeper
 	expect(tabs(null)).toEqual([]);
 	expect(tabs([{ kind: 'sxsw', video_id: '"><script>x', title: null }])).toEqual([]);
+});
+
+test("an act's pages elsewhere: one for each service, always in the same order", () => {
+	const links = [
+		{ site: 'instagram', url: 'https://instagram.example/a' },
+		{ site: 'bandcamp', url: 'https://a.example' },
+		{ site: 'spotify', url: 'https://spotify.example/artist' },
+		{ site: 'site', url: 'javascript:alert(1)' },
+		{ site: 'unheard-of', url: 'https://b.example' }
+	];
+	expect(services({ name: 'A', links }).map((s) => s.label)).toEqual(['Spotify', 'Bandcamp', 'Instagram']);
+	// The playlist Spotify makes of the act takes the place of its page there.
+	const [first, ...rest] = services({ name: 'A', links: [...links, { site: 'spotify_playlist', url: 'https://spotify.example/list' }] });
+	expect(first).toEqual({ site: 'spotify', url: 'https://spotify.example/list', label: 'This Is A on Spotify' });
+	expect(rest.map((s) => s.site)).toEqual(['bandcamp', 'instagram']);
+	expect(services({ name: 'A', links: null })).toEqual([]);
 });
 
 test('how long a clip is', () => {

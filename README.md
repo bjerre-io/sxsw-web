@@ -20,11 +20,11 @@ keeps the app's shell and nothing else.
 | `/` | Mode, year, one or several genres and their styles, and a keyword, with a live preview; start a list, or open the one there is of this choice; your lists; *Continue* |
 | `/look/{id}?` | One act, film or speaker by itself, with the choice of `/` behind it: hear it, rate it, start a list from here. `from=`: named on another card |
 | `/l/{list}` | The list: re-arrange, remove, filter by rating, rename or delete the list. What comes to fit its filter is in it by itself, at the end, marked *New* |
-| `/l/{list}/{n}` | One at a time: videos, facts, rating. Swipe, buttons or keys: arrows, `1` `2` `3` must maybe skip, `s` then `1`-`5` stars, `n` note. With a crew: who else has rated it, and once you have, what |
+| `/l/{list}/{n}` | One at a time: videos, icons of the services the act is on, facts, rating. Swipe, buttons or keys: arrows, `1` `2` `3` must maybe skip, `s` then `1`-`5` stars, `n` note. With a crew: who else has rated it, and once you have, what |
 | `/crew` | The people you rate together with: make a crew, invite with a link, leave |
 | `/join#<token>` | A join link: who it is from, and joining. Opens signed out; no server sees the token until it is used |
 | `/together` | What the crew rated: agreed, close, split, waiting; settle a split; *Our plan* |
-| `/act/{id}?from=` | Listen deeper: all clips of an act one after the other, bio and press with a cited summary, its pages elsewhere with the "This Is" playlist in Spotify, acts close to it |
+| `/act/{id}?from=` | Listen deeper: all clips of an act one after the other, bio and press with a cited summary, its pages elsewhere as icons under the video (Spotify's opens the "This Is" playlist, where there is one), acts close to it |
 | `/showcases?year=&of=` | Showcases by night, ranked by what you, or your crew, rated |
 | `/showcases/{id}?from=` | Who plays it; *Hear the rest*, *Listen again* |
 | `/showcases/{id}/{act}?from=` | The card of an act on it, and on to the others |

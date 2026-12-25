@@ -60,11 +60,10 @@ export const STREAMS: Record<string, string> = {
 	other: 'Elsewhere'
 };
 
-/** The names of the pages an act may have elsewhere. */
-export const SITES: Record<string, string> = {
-	spotify_playlist: 'This Is on Spotify',
-	bandcamp: 'Bandcamp',
+/** The pages an act may have elsewhere, in the order their icons are shown. */
+const SITES: Record<string, string> = {
 	spotify: 'Spotify',
+	bandcamp: 'Bandcamp',
 	apple: 'Apple Music',
 	soundcloud: 'SoundCloud',
 	youtube: 'YouTube',
@@ -73,6 +72,16 @@ export const SITES: Record<string, string> = {
 	site: 'Own site',
 	instagram: 'Instagram'
 };
+
+/** An act's own pages elsewhere, one for each service. Spotify's is the playlist it makes of the act, where it is known. */
+export function services(act: { name: string; links: { site: string; url: string }[] | null }): { site: string; url: string; label: string }[] {
+	const at = (site: string) => act.links?.find((l) => l.site === site && l.url.startsWith('https://'))?.url;
+	return Object.entries(SITES).flatMap(([site, label]) => {
+		const list = site === 'spotify' && at('spotify_playlist');
+		const url = list || at(site);
+		return url ? [{ site, url, label: list ? `This Is ${act.name} on Spotify` : label }] : [];
+	});
+}
 
 /** A path of this app, to go back to; null for anything that could lead elsewhere. */
 export const local = (path: string | null) => (path && /^\/(?![/\\])[\w\-./?=&%+*]*$/.test(path) ? path : null);

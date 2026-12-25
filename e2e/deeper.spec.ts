@@ -68,19 +68,36 @@ test('a playlist that may be another act\'s is not linked', async ({ page }) => 
 	await page.getByRole('main').getByRole('link', { name: 'Cobalt Choir' }).click();
 	await expect(title(page)).toHaveText('Cobalt Choir');
 	await expect(page.getByRole('link', { name: 'Spotify' })).toHaveCount(0);
+	await expect(page.getByRole('group', { name: 'Cobalt Choir elsewhere' })).toHaveCount(0); // it has no pages at all
 });
 
-test('pages elsewhere, acts close to it, and rating without moving on', async ({ page }) => {
+test('the services an act is on: icons under the video, on one line, on the card and here', async ({ page }) => {
+	await kite(page);
+	for (const where of ['card', 'deeper']) {
+		if (where === 'deeper') await deeper(page);
+		const icons = page.getByRole('group', { name: 'Kite Republic elsewhere' }).getByRole('link');
+		await expect(icons).toHaveCount(9);
+		expect(await icons.evaluateAll((all) => all.map((a) => a.getAttribute('aria-label')))).toEqual(
+			['This Is Kite Republic on Spotify', 'Bandcamp', 'Apple Music', 'SoundCloud', 'YouTube', 'Deezer', 'Tidal', 'Own site', 'Instagram']);
+		await expect(icons.first()).toHaveAttribute('href', `https://open.spotify.com/playlist/${'T'.repeat(22)}`);
+		await expect(icons.nth(1)).toHaveAttribute('href', 'https://kite.example/');
+		for (const a of await icons.all()) {
+			await expect(a).toHaveAttribute('target', '_blank');
+			await expect(a).toHaveAttribute('rel', /noopener/);
+			await expect(a.locator('svg')).toBeVisible();
+		}
+		const video = (await frame(page).boundingBox())!;
+		const boxes = await icons.evaluateAll((all) => all.map((a) => { const b = a.getBoundingClientRect(); return { top: b.top, right: b.right, width: b.width, height: b.height }; }));
+		expect(boxes[0].top).toBeGreaterThanOrEqual(video.y + video.height);
+		expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(1);
+		expect(boxes.at(-1)!.right).toBeLessThanOrEqual(390);
+		for (const b of boxes) expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(40);
+	}
+});
+
+test('acts close to it, and rating without moving on', async ({ page }) => {
 	const card = await kite(page);
 	await deeper(page);
-	const spotify = page.getByRole('link', { name: 'Spotify', exact: true });
-	await expect(spotify).toHaveAttribute('href', `https://open.spotify.com/artist/${'K'.repeat(22)}`);
-	await expect(spotify).toHaveAttribute('rel', /noopener/);
-	const thisIs = page.getByRole('link', { name: 'This Is Kite Republic on Spotify' });
-	await expect(thisIs).toHaveAttribute('href', `https://open.spotify.com/playlist/${'T'.repeat(22)}`);
-	await expect(thisIs).toHaveAttribute('target', '_blank');
-	await expect(page.getByRole('link', { name: 'Bandcamp' })).toBeVisible();
-
 	const bar = page.getByRole('group', { name: 'Rating' });
 	await expect(page.getByRole('group', { name: 'Stars' }).locator('svg')).toHaveCount(5); // also before rating
 	await expect(page.getByRole('button', { name: '4 stars' })).toBeDisabled();
