@@ -1,5 +1,5 @@
 // T-2 and T-3 of docver sxsw-web qa/test-plan: genre, then keyword; and starting a list.
-import { expect, signIn, test } from './helpers.js';
+import { api, expect, signIn, test } from './helpers.js';
 
 test('the preview narrows by genre, style and keyword, and starts a list', async ({ page }) => {
 	await signIn(page);
@@ -26,7 +26,30 @@ test('the preview narrows by genre, style and keyword, and starts a list', async
 	await expect(page).toHaveURL(/\/l\/\d+$/);
 	await page.goto('/');
 	await expect(page.getByRole('region', { name: 'Your lists' }).getByRole('listitem')).toHaveCount(1);
-	await expect(page.getByRole('link', { name: /^Continue/ })).toContainText('1 of 1');
+	const go = page.getByRole('link', { name: /^Continue/ });
+	await expect(go).toContainText('1 of 1');
+
+	// All rated: nothing to go on with.
+	const { items } = await api(page, 'GET', `/me/lists/${(await go.getAttribute('href'))!.split('/')[2]}`);
+	await api(page, 'PUT', `/me/ratings/artist/${items[0].id}`, { triage: 'must', stars: null, note: null });
+	await page.reload();
+	await expect(page.getByRole('region', { name: 'Your lists' })).toContainText('1 of 1 rated');
+	await expect(go).toBeHidden();
+});
+
+test('a picture that does not come is the letter, as for an act without one', async ({ page, context }) => {
+	await context.route(/^https:\/\/i\.ytimg\.com\//, (r) => r.abort());
+	await signIn(page);
+	const first = page.getByRole('region', { name: 'Preview' }).getByRole('listitem').filter({ hasText: 'Amber Transit' });
+	await expect(first.locator('.pic')).toHaveText('A');
+	await expect(first.locator('img')).toHaveCount(0);
+});
+
+test("a list that isn't there is said in the app's words", async ({ page }) => {
+	await signIn(page);
+	expect((await page.goto('/l/999999'))!.status()).toBe(404);
+	await expect(page.getByRole('main')).toContainText("This isn't here any more");
+	await expect(page.getByRole('link', { name: 'Home' })).toBeVisible();
 });
 
 test("no genre, SXSW's own words, and nothing found", async ({ page }) => {

@@ -110,6 +110,26 @@ test('sound: on by itself, silent where that is refused, and the choice stays', 
 	await expect.poll(player).toBe('1 sound');
 });
 
+test('a video YouTube will not play here: the next one, and at the last a way to YouTube', async ({ page }) => {
+	await cards(page, music);
+	const player = () => page.frames().find((f) => f.url().includes('nocookie'))!;
+	const refuse = () => player().evaluate(`parent.postMessage(JSON.stringify({ event: 'onError', info: 150 }), '*')`);
+	const tabs = page.getByRole('group', { name: 'Videos' }).getByRole('button');
+	const says = page.getByText("YouTube doesn't play this one here");
+	await expect.poll(() => player().title()).toBe('1 sound');
+	await refuse();
+	await expect(tabs.nth(1)).toHaveAttribute('aria-pressed', 'true');
+	await expect(says).toBeHidden();
+	await tabs.nth(3).click();
+	await expect(page.locator('iframe')).toHaveAttribute('src', /embed\/liveAAAAAAA/);
+	await expect.poll(() => player().title()).toBe('1 sound');
+	await refuse();
+	await expect(says).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Open in YouTube' })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=liveAAAAAAA');
+	await tabs.nth(1).click();
+	await expect(says).toBeHidden();
+});
+
 test('a video YouTube stops: the card says so, and offers a way on from there', async ({ page }) => {
 	await cards(page, music);
 	const player = () => page.frames().find((f) => f.url().includes('nocookie'))!;

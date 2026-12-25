@@ -15,7 +15,7 @@
 	const c = $derived(data.choice);
 	const f = $derived(c.filter);
 	const mode = $derived(modeOf(c.mode));
-	const last = $derived(data.lists.find((l) => l.count > 0));
+	const last = $derived(data.lists.find((l) => l.count > l.rated)); // nothing to go on with in one that is all rated
 
 	// Genres: the big ones, then the rest behind "More", where SXSW's own words are too.
 	const TOP = 8;
@@ -92,7 +92,7 @@
 
 	<section class="filter" aria-label="Choose what to go through">
 		<div class="row">
-			<nav class="modes grow" aria-label="Mode">
+			<nav class="tabs grow" aria-label="Mode">
 				{#each MODES as m (m.mode)}
 					<a href="/?mode={m.mode}&year={c.year}" aria-current={m.mode === c.mode ? 'true' : undefined} data-sveltekit-reset="false" data-sveltekit-replacestate>{m.label}</a>
 				{/each}
@@ -181,9 +181,6 @@
 	.continue .grow { display: grid; }
 	.together .button { overflow-wrap: anywhere; }
 	section { display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); }
-	.modes { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-	.modes a { flex: 1; min-height: var(--tap); display: grid; place-items: center; color: inherit; text-decoration: none; }
-	.modes a[aria-current='true'] { background: var(--action); color: var(--on-action); font-weight: 600; }
 	.styles { padding-left: 0.6rem; border-left: 3px solid var(--line); }
 	details { display: grid; gap: 0.5rem; }
 	details > :global(* + *) { margin-top: 0.5rem; }

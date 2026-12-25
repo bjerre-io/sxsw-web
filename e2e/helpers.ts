@@ -13,7 +13,11 @@ export const test = base.extend<{ fresh: void }>({
 		async ({ context }, use) => {
 			await fetch(`${control}/reset?who=${who()}`, { method: 'POST' });
 			await noYouTube(context);
+			// Nothing the app writes may be what its own content security policy refuses.
+			const refused: string[] = [];
+			context.on('console', (m) => m.text().includes('Content Security Policy') && refused.push(m.text()));
 			await use();
+			expect(refused).toEqual([]);
 		},
 		{ auto: true }
 	]

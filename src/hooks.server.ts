@@ -27,14 +27,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 				if (e instanceof NotAllowed) {
 					clearSession(event.cookies, secure);
 					s = null;
+				} else if (s.exp > Date.now() / 1000) {
+					// The access token still lasts for this request, whoever was faster to renew it
+					// and whether or not the issuer can be reached.
 				} else if (e instanceof Refused) {
 					// Not signed out for good: a call next to this one may just have refreshed
 					// and used this refresh token up. The cookie stays, since clearing it could
 					// clear the new one: an API call is tried again (#lib/client.ts), and a page
 					// goes by way of /auth/login, which sends back whoever has a session by then.
 					s = null;
-				} else if (s.exp > Date.now() / 1000) {
-					// The issuer can't be reached, but the access token still lasts for this request.
 				} else if (either(path)) {
 					s = null;
 				} else {

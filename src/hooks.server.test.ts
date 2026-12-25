@@ -90,6 +90,13 @@ describe('a session to renew', () => {
 		expect(await visit('/l/1')).toEqual({ status: 200, token: 'old' });
 	});
 
+	test('refused, as another call was faster, but the token lasts a little: used', async () => {
+		await signedIn(30);
+		issuer.token = answer({ error: 'invalid_grant' }, 400);
+		expect(await visit('/api/v1/years')).toEqual({ status: 200, token: 'old' });
+		expect(jar.size).toBe(1);
+	});
+
 	test('refused, as another call was faster: back to the page without signing in', async () => {
 		await signedIn(-5);
 		issuer.token = answer({ error: 'invalid_grant' }, 400);

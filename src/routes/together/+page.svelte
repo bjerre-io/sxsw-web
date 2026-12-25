@@ -156,9 +156,6 @@
 	section { display: grid; gap: 0.4rem; grid-template-columns: minmax(0, 1fr); }
 	section li { padding: 0.7rem 0; border-bottom: 1px solid var(--line); display: grid; gap: 0.45rem; grid-template-columns: minmax(0, 1fr); }
 	.open { color: inherit; text-decoration: none; min-height: var(--tap); }
-	.tabs { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-	.tabs a { flex: 1; min-height: var(--tap); display: grid; place-items: center; color: inherit; text-decoration: none; }
-	.tabs a[aria-current='true'] { background: var(--action); color: var(--on-action); font-weight: 600; }
 	.settle { display: grid; gap: 0.5rem; }
 	.settle button { font-weight: 600; }
 </style>

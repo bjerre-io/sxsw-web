@@ -7,11 +7,21 @@
 	let { item }: { item: Item } = $props();
 	const TINTS = ['#ff6d90', '#ff7d70', '#ff9a4d', '#ffb733', '#ffd940']; // the shell's, light enough to read on
 	const sub = $derived([item.genre, item.detail, item.country].filter((x, i, a) => x && a.indexOf(x) === i).join(' · '));
+	// A picture that doesn't come (the video is gone, or no connection) is as none at all.
+	let failed: string | null = $state(null);
+	const pic = $derived(item.thumbnail === failed ? null : item.thumbnail);
+	// Not onerror=: the server writes that into the page as a script, which the CSP refuses.
+	const watch = (img: HTMLImageElement) => {
+		const lost = () => (failed = img.getAttribute('src'));
+		if (img.complete && img.src && !img.naturalWidth) lost(); // before this ran
+		img.addEventListener('error', lost);
+		return () => img.removeEventListener('error', lost);
+	};
 	const mark = $derived(TRIAGES.find((t) => t.triage === item.rating?.triage));
 </script>
 
-<span class={['pic', !item.thumbnail && 'none']} style:--tint={TINTS[item.id % TINTS.length]}>
-	{#if item.thumbnail}<img src={item.thumbnail} alt="" loading="lazy" width="64" height="36" />{:else}<span aria-hidden="true">{[...item.name][0]}</span>{/if}
+<span class={['pic', !pic && 'none']} style:--tint={TINTS[item.id % TINTS.length]}>
+	{#if pic}<img src={pic} {@attach watch} alt="" loading="lazy" width="64" height="36" />{:else}<span aria-hidden="true">{[...item.name][0]}</span>{/if}
 </span>
 <span class="grow text">
 	<span class="name">{item.name}</span>

@@ -33,6 +33,7 @@
 	let hello: ReturnType<typeof setInterval> | undefined;
 	let at = $state(0); // how far it has played, in whole seconds
 	let stopped = $state(false);
+	let barred: string[] = $state([]);
 	let stopping: ReturnType<typeof setTimeout> | undefined;
 
 	function send(message: object) {
@@ -62,6 +63,12 @@
 	function playOn() {
 		const next = all[all.indexOf(now) + 1];
 		if (deep && next) chosen = next.id;
+	}
+	/** YouTube won't play this one here: the next, on a card too. */
+	function wontPlay() {
+		barred = [...barred, now.id];
+		const next = all.slice(all.indexOf(now) + 1).find((t) => !barred.includes(t.id));
+		if (next) chosen = next.id;
 	}
 	let goingOn: ReturnType<typeof setTimeout> | undefined;
 	function stops() {
@@ -116,6 +123,11 @@
 		hello = setInterval(greet, 250);
 		greet();
 	}
+	// Not onload=: the server writes that into the page as a script, which the CSP refuses.
+	const greets = (el: HTMLIFrameElement) => {
+		el.addEventListener('load', loaded);
+		return () => el.removeEventListener('load', loaded);
+	};
 	const UNSTARTED = -1;
 	const ENDED = 0;
 	const PLAYING = 1;
@@ -126,7 +138,7 @@
 		let info: { playerState?: number; muted?: boolean; currentTime?: number } | null = null;
 		try {
 			const message = JSON.parse(e.data);
-			if (message.event === 'onError') return playOn(); // YouTube won't play this one here
+			if (message.event === 'onError') return wontPlay();
 			info = message.info;
 		} catch {
 			return;
@@ -190,7 +202,7 @@
 		{:else}
 		<div class="frame">
 			{#key `${now.id} ${again.times}`}
-				<iframe bind:this={frame} onload={loaded} src={src(now.id)} title="{name}: {now.title ?? now.label}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+				<iframe bind:this={frame} {@attach greets} src={src(now.id)} title="{name}: {now.title ?? now.label}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 			{/key}
 		</div>
 		{/if}
@@ -207,7 +219,12 @@
 			<button class="sound" aria-pressed={!muted} onclick={toggleSound}><Icon name={muted ? 'muted' : 'sound'} /> Sound {muted ? 'off' : 'on'}</button>
 			{/if}
 		</div>
-		{#if stopped && !remote.tv}
+		{#if barred.includes(now.id) && !remote.tv}
+			<div class="row stopped" role="status">
+				<span>YouTube doesn't play this one here.</span>
+				<a class="chip" href="https://www.youtube.com/watch?v={now.id}" target="_blank" rel="noopener">Open in YouTube</a>
+			</div>
+		{:else if stopped && !remote.tv}
 			<div class="row stopped" role="status">
 				<span>YouTube stopped this video.</span>
 				<a class="chip" href="https://www.youtube.com/watch?v={now.id}{at ? `&t=${at}s` : ''}" target="_blank" rel="noopener">Open in YouTube</a>

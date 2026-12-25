@@ -114,7 +114,4 @@
 	ol { counter-reset: place; }
 	ol li { counter-increment: place; display: grid; grid-template-columns: 2rem minmax(0, 1fr); }
 	ol li::before { content: counter(place); font-weight: 800; font-size: 1.2rem; color: var(--accent); }
-	.tabs { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-	.tabs a { flex: 1; min-height: var(--tap); display: grid; place-items: center; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-	.tabs a[aria-current='true'] { background: var(--action); color: var(--on-action); font-weight: 600; }
 </style>

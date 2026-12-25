@@ -5,7 +5,7 @@
 
 <main class="page">
 	<header class="top"><h1>{page.status === 404 ? 'Not found' : page.status === 403 ? 'Not allowed' : 'Something went wrong'}</h1><Scene /></header>
-	<p>{page.error?.message}</p>
+	<p>{page.status === 404 ? "This isn't here any more, or it isn't shared with you." : page.error?.message}</p>
 	<p>
 		{#if page.url.pathname === '/auth/failed'}
 			<a class="button" href="/auth/login" data-sveltekit-reload>Sign in again</a>
