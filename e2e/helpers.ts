@@ -54,6 +54,9 @@ export async function noYouTube(context: import('@playwright/test').BrowserConte
 export const announce = (name: string, genre: string) =>
 	fetch(`${control}/announce?${new URLSearchParams({ name, genre })}`, { method: 'POST' });
 
+/** For so long (ms) the server can't be reached by the worker's people, as when it restarts. */
+export const away = (ms: number) => fetch(`${control}/away?who=${who()}&ms=${ms}`, { method: 'POST' });
+
 /** The worker's pretend TV: its code, and what it shows ("video state"). */
 export const tvCode = () => `12345678901${who()}`;
 export async function onTV(off?: boolean) {

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { ApiError, call } from './client.js';
+import { ApiError, AWAY, call } from './client.js';
 
 const answers = (...rs: (Response | Error)[]) =>
 	vi.fn(async () => {
@@ -30,5 +30,5 @@ test('a 401 is tried once more, a second one is an error', async () => {
 
 test('no connection, and answers that are no JSON', async () => {
 	await expect(call('GET', '/x', undefined, answers(new TypeError('failed')))).rejects.toEqual(new ApiError(0, 'No connection'));
-	await expect(call('GET', '/x', undefined, answers(new Response('<h1>', { status: 502 })))).rejects.toMatchObject({ status: 502 });
+	await expect(call('GET', '/x', undefined, answers(new Response('<h1>', { status: 502 })))).rejects.toMatchObject({ status: 502, message: AWAY });
 });

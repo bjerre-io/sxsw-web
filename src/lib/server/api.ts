@@ -2,6 +2,7 @@
 // binding to api-auth (same-zone fetch to a route isn't allowed); in development to
 // API_DIRECT.
 import { error, type RequestEvent } from '@sveltejs/kit';
+import { AWAY } from '#lib/client.js';
 import { env } from '#lib/server/env.js';
 
 export class ApiError extends Error {
@@ -13,19 +14,34 @@ export class ApiError extends Error {
 	}
 }
 
+/** Waits before asking again (ms), together longer than the service is away for a new version. */
+const AGAIN = [500, 1000, 2000];
+
+/** Not an answer of the service, which speaks JSON: the tunnel can't reach it. */
+const away = (r: Response) => r.status >= 502 && !r.headers.get('content-type')?.includes('json');
+
+/** Calls the service. A read is tried again while the service is away; a change is not, it may have been made. */
 export async function apiRaw(event: RequestEvent, path: string, init: RequestInit = {}): Promise<Response> {
 	const headers = new Headers(init.headers);
 	if (event.locals.token) headers.set('authorization', `Bearer ${event.locals.token}`);
 	if (init.body && !headers.has('content-type')) headers.set('content-type', 'application/json');
-	if (env.API_DIRECT) return fetch(env.API_DIRECT.replace(/\/$/, '') + '/v1' + path, { ...init, headers });
-	if (!env.API) throw error(500, 'the API service binding is missing');
-	const req = new Request(env.API_BASE.replace(/\/$/, '') + '/v1' + path, { ...init, headers });
-	return (await env.API.fetch(req as any)) as unknown as Response;
+	const { API, API_BASE, API_DIRECT } = env;
+	if (!API && !API_DIRECT) throw error(500, 'the API service binding is missing');
+	const req = new Request((API_DIRECT || API_BASE).replace(/\/$/, '') + '/v1' + path, { ...init, headers });
+	const send = async () => (API_DIRECT ? fetch(req) : ((await API!.fetch(req as any)) as unknown as Response));
+	for (const ms of req.method === 'GET' ? AGAIN : []) {
+		const r = await send();
+		if (!away(r)) return r;
+		await r.body?.cancel();
+		await new Promise((done) => setTimeout(done, ms));
+	}
+	return send();
 }
 
 /** JSON call; a problem response becomes ApiError. */
 export async function api<T = any>(event: RequestEvent, path: string, init: RequestInit = {}): Promise<T> {
 	const r = await apiRaw(event, path, init);
+	if (away(r)) throw new ApiError(503, { error_description: AWAY });
 	const text = await r.text();
 	let body: any = null;
 	try {

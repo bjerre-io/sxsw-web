@@ -10,6 +10,9 @@ export class ApiError extends Error {
 	}
 }
 
+/** What to say when the service gives no answer: the tunnel in front of it does, not in JSON. */
+export const AWAY = "The tracker can't be reached right now. Try again in a moment.";
+
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** A JSON call to /api/v1<path>; anything but success throws an ApiError. */
@@ -43,7 +46,7 @@ export async function call<T = void>(
 		} catch {
 			/* not JSON: an error page */
 		}
-		if (!r.ok) throw new ApiError(r.status, data?.error_description ?? `The server answered ${r.status}`);
+		if (!r.ok) throw new ApiError(r.status, data?.error_description ?? (r.status >= 502 ? AWAY : `The server answered ${r.status}`));
 		return data as T;
 	}
 }

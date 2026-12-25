@@ -1,6 +1,6 @@
 // T-2, T-3 and T-30 of docver sxsw-web qa/test-plan: genres, then keyword; starting a
 // list; and an act opened from the preview.
-import { api, expect, open, signIn, test } from './helpers.js';
+import { api, away, expect, open, signIn, test } from './helpers.js';
 
 test('the preview narrows by genre, style and keyword, and starts a list', async ({ page }) => {
 	await signIn(page);
@@ -43,6 +43,28 @@ test('the preview narrows by genre, style and keyword, and starts a list', async
 	await expect(preview.getByRole('heading')).toHaveText('1 act');
 	await page.getByRole('button', { name: 'Open your list' }).click();
 	await expect(page).toHaveURL(list);
+});
+
+test('a style taken off while the server restarts; and when it stays away', async ({ page }) => {
+	await signIn(page);
+	const count = page.getByRole('region', { name: 'Preview' }).getByRole('heading');
+	const style = page.getByRole('group', { name: 'Style of Rock' }).getByRole('link', { name: 'Post-Punk 2' });
+	await page.getByRole('group', { name: 'Genre', exact: true }).getByRole('link', { name: 'Rock 3' }).click();
+	await style.click();
+	await expect(count).toHaveText('2 acts');
+
+	await away(1500);
+	await style.click();
+	await expect(count).toHaveText('3 acts');
+
+	await away(60_000);
+	await style.click();
+	await expect(page.getByText("The tracker can't be reached right now.")).toBeVisible({ timeout: 10_000 });
+	await expect(page.getByText('error code')).toBeHidden();
+	await away(0);
+	await page.getByRole('link', { name: 'Try again' }).click();
+	await expect(count).toHaveText('2 acts');
+	await expect(style).toHaveAttribute('aria-current', 'true');
 });
 
 test('several choices: what fits one of them, and the keyword', async ({ page }) => {

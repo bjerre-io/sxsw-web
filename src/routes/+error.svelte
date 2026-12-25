@@ -10,6 +10,7 @@
 		{#if page.url.pathname === '/auth/failed'}
 			<a class="button" href="/auth/login" data-sveltekit-reload>Sign in again</a>
 		{:else}
+			{#if page.status >= 500}<a class="button" href={page.url.href} data-sveltekit-reload>Try again</a>{/if}
 			<a class="button" href="/">Home</a>
 		{/if}
 	</p>
