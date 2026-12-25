@@ -103,6 +103,8 @@
 		{/if}
 	</nav>
 
+	<a class="button" href="/picks?mode={c.mode}&year={c.year}">Musts and maybes</a>
+
 	{#if data.facets.showcases}
 		<a class="button" href="/showcases?year={c.year}">Showcases, by what you rated</a>
 	{/if}

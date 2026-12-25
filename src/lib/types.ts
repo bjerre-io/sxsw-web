@@ -37,6 +37,8 @@ export interface Item {
 	id: number;
 	name: string;
 	genre: string | null;
+	/** The genres it counts under, where genre may be a style of one. */
+	genres: string[];
 	detail: string | null;
 	country: string | null;
 	thumbnail: string | null;

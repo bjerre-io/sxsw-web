@@ -24,6 +24,8 @@ keeps the app's shell and nothing else.
 | `/crew` | The people you rate together with: make a crew, invite with a link, leave |
 | `/join#<token>` | A join link: who it is from, and joining. Opens signed out; no server sees the token until it is used |
 | `/together` | What the crew rated: agreed, close, split, waiting; settle a split; *Our plan* |
+| `/picks?mode=&year=&of=` | What you, or your crew, rated must or maybe, best first; filter by must or maybe, stars and genre |
+| `/picks/{mode}/{id}?year=` | The card of one of them, and on to the next in that order |
 | `/act/{id}?from=` | Listen deeper: all clips of an act one after the other, bio and press with a cited summary, its pages elsewhere as icons under the video (Spotify's opens the "This Is" playlist, where there is one), acts close to it |
 | `/showcases?year=&of=` | Showcases by night, ranked by what you, or your crew, rated |
 | `/showcases/{id}?from=` | Who plays it; *Hear the rest*, *Listen again* |
