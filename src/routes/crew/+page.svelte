@@ -7,7 +7,6 @@
 	import { Together } from '#lib/together.svelte.js';
 	import type { FullList, List, OpenInvite } from '#lib/types.js';
 	import Activity from '#lib/components/Activity.svelte';
-	import Armadillo from '#lib/components/Armadillo.svelte';
 	import Invitations from '#lib/components/Invitations.svelte';
 	import NowPlaying from '#lib/components/NowPlaying.svelte';
 	import type { PageProps } from './$types';
@@ -106,7 +105,6 @@
 	<div class="row top">
 		<Way />
 		<h1 class="grow">{crew?.name ?? 'Rate together'}</h1>
-		<Armadillo />
 	</div>
 	{#if error}<p class="skip" role="alert">{error}</p>{/if}
 	<Invitations invites={data.invites} />

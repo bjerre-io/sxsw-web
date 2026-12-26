@@ -399,7 +399,15 @@ test('playing through: on when the video ends, without a rating', async ({ page 
 	await expect(count(page)).toHaveText('2 / 3', { timeout: 4500 });
 	expect((await api(page, 'GET', '/me/ratings')).ratings).toEqual([]);
 
+	await page.reload();
+	await page.waitForLoadState('networkidle');
+	await expect(through(page)).toHaveAttribute('aria-pressed', 'true'); // kept
+});
+
+test('playing through: Stay and an open note keep the card', async ({ page }) => {
+	await cards(page, { year: 2027, mode: 'music', filter: { genre: 'Rock' } }, 2);
 	await plays(page);
+	await through(page).click();
 	await ends(page);
 	await page.getByRole('button', { name: 'Stay' }).click();
 	await page.waitForTimeout(3600);
@@ -407,7 +415,6 @@ test('playing through: on when the video ends, without a rating', async ({ page 
 
 	await page.reload();
 	await page.waitForLoadState('networkidle');
-	await expect(through(page)).toHaveAttribute('aria-pressed', 'true'); // kept
 	await plays(page);
 	await ends(page);
 	await page.getByRole('button', { name: 'Note', exact: true }).click();

@@ -7,7 +7,6 @@
 	import { remote } from '#lib/remote.svelte.js';
 	import { isAt, Together } from '#lib/together.svelte.js';
 	import { modeOf, type Artist, type Film, type Session, type Speaker } from '#lib/types.js';
-	import Armadillo from '#lib/components/Armadillo.svelte';
 	import Cards from '#lib/components/Cards.svelte';
 	import type { PageProps } from './$types';
 	import Way from '#lib/components/Way.svelte';
@@ -112,7 +111,6 @@
 		<header class="row top">
 			<Way />
 			<h1 class="grow">Listen together</h1>
-			<Armadillo />
 		</header>
 		{#if together.lost >= 3}<p class="skip" role="alert">No connection</p>{/if}
 		<p>Nothing plays for {data.crew.name} right now. It shows here when somebody taps <strong>Listen together</strong> on a card.</p>

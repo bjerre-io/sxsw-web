@@ -4,7 +4,6 @@
 	import { call } from '#lib/client.js';
 	import { day, join, words } from '#lib/show.js';
 	import type { Showcase } from '#lib/types.js';
-	import Armadillo from '#lib/components/Armadillo.svelte';
 	import Track from '#lib/components/Track.svelte';
 	import type { PageProps } from './$types';
 	import Way from '#lib/components/Way.svelte';
@@ -48,7 +47,6 @@
 	<header class="row top">
 		<Way />
 		<h1 class="grow">Showcases</h1>
-		<Armadillo />
 	</header>
 
 	<div class="row">
