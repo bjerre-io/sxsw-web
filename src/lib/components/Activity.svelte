@@ -46,7 +46,7 @@
 		<path d="M12.5 17q-3.5 5 0 10M51.5 17q3.5 5 0 10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" />
 	{:else if name === 'crew'}
 		{#each [{ x: 19, y: 27, skin: '#ffd000', top: '#ff7a1a' }, { x: 45, y: 32, skin: '#ff8fab', top: '#62dc9f' }] as p (p.x)}
-			<path d="M{p.x - 13} 64v-6a13 13 0 0 1 26 0v6z" fill={p.top} />
+			<path d="M{p.x - 13} 64V{p.y + 21}a13 13 0 0 1 26 0V64z" fill={p.top} />
 			<circle cx={p.x} cy={p.y} r="10" fill={p.skin} />
 			<path d="M{p.x - 11} {p.y}a11 11 0 0 1 22 0" fill="none" stroke="#fff" stroke-width="3" />
 			<rect x={p.x - 14} y={p.y - 2.5} width="6" height="9" rx="2.5" fill={NIGHT} />
