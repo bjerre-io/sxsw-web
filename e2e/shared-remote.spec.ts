@@ -176,3 +176,89 @@ test('taking over: the same TV, and the phone of the one who led is silent', asy
 	expect(await video()).toBe(now);
 	await ben.context().close();
 });
+
+// Changes/stay-in-step.md, T-39.
+const stars = (page: Page) => page.getByRole('group', { name: 'Stars and note' });
+const given = async (page: Page) => (await api(page, 'GET', '/me/ratings?year=2027')).ratings.map((r: { name: string; stars: number | null; note: string | null }) => [r.name, r.stars, r.note]);
+async function rateWithStars(page: Page) {
+	await page.getByRole('group', { name: 'Rating' }).getByRole('button', { name: 'Must' }).click();
+	await button(page, 'Stars and note').click();
+	await stars(page).getByRole('button').nth(3).click();
+}
+/** What the TV plays, asked for long enough for a phone to have told it something else. */
+async function stays(page: Page, plays: () => Promise<string>) {
+	const now = await plays();
+	for (let i = 0; i < 10; i++) {
+		await page.waitForTimeout(300);
+		expect(await plays()).toBe(now);
+	}
+}
+
+test('open stars hold nobody, on neither phone, and stay with their act', async ({ page, browser }) => {
+	const { ben, names, plays, on } = await session(page, browser);
+	await rateWithStars(ben);
+	await button(page, 'Next').click();
+	await expect(title(ben)).toHaveText(names[1]);
+	await expect(stars(ben)).toHaveCount(0);
+	await on(1);
+	await stays(page, video);
+
+	await rateWithStars(page);
+	await button(ben, 'Next').click();
+	await expect(title(page)).toHaveText(names[2]);
+	await on(2);
+	await stays(page, video);
+	expect(plays).toEqual({ ann: 1, ben: 1 });
+	expect(await given(ben)).toEqual([[names[0], 4, null]]);
+	expect(await given(page)).toEqual([[names[1], 4, null]]);
+	await ben.context().close();
+});
+
+test('who writes stays, leaves the TV alone, and goes on when they want to', async ({ page, browser }) => {
+	const { ben, names, plays, on } = await session(page, browser);
+	await rateWithStars(ben);
+	await ben.getByRole('textbox', { name: 'Note' }).fill('great bass');
+	await button(page, 'Next').click();
+	await on(1);
+	await expect(ben.getByRole('status', { name: 'Listen together' })).toContainText(`Now playing: ${names[1]}`);
+	await expect(says(ben)).toHaveText('The crew has gone on');
+	await expect(button(ben, 'Play this')).toHaveCount(0);
+	await expect(clip(ben, 1)).toBeDisabled();
+	await stays(page, video);
+	await expect(title(ben)).toHaveText(names[0]);
+	expect(plays).toEqual({ ann: 1, ben: 0 });
+	await button(ben, 'Go on').click();
+	await expect(title(ben)).toHaveText(names[1]);
+	await expect(says(ben)).toHaveText('Playing');
+
+	// The same for the one who leads.
+	await rateWithStars(page);
+	await page.getByRole('textbox', { name: 'Note' }).fill('too loud');
+	await button(ben, 'Next').click();
+	await on(2);
+	await expect(line(page)).toContainText(`Now playing: ${names[2]}`);
+	await expect(says(page)).toHaveText('The crew has gone on');
+	await stays(page, video);
+	await expect(title(page)).toHaveText(names[1]);
+	await button(page, 'Go on').click();
+	await expect(title(page)).toHaveText(names[2]);
+	await expect(line(page)).toContainText('You lead');
+	await expect(says(page)).toHaveText('Playing');
+	expect(plays).toEqual({ ann: 1, ben: 1 });
+	await expect.poll(() => given(ben)).toEqual([[names[0], 4, 'great bass']]);
+	await expect.poll(() => given(page)).toEqual([[names[1], 4, 'too loud']]);
+	await ben.context().close();
+});
+
+test('the tap that leaves the note is for the act it was meant for', async ({ page, browser }) => {
+	const { ben, names } = await session(page, browser);
+	await rateWithStars(page);
+	await page.getByRole('textbox', { name: 'Note' }).fill('hm');
+	await button(ben, 'Next').click();
+	await expect(button(page, 'Go on')).toBeVisible();
+	await page.getByRole('group', { name: 'Rating' }).getByRole('button', { name: 'Maybe' }).click();
+	await expect(title(page)).toHaveText(names[1]);
+	const { ratings } = await api(page, 'GET', '/me/ratings?year=2027');
+	expect(ratings.map((r: { name: string; triage: string; note: string }) => [r.name, r.triage, r.note])).toEqual([[names[0], 'maybe', 'hm']]);
+	await ben.context().close();
+});

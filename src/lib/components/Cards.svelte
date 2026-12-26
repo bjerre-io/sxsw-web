@@ -38,7 +38,7 @@
 		alone,
 		other = (id) => `/look/${id}?mode=${list.mode}&year=${list.year}&from=${encodeURIComponent(address(index, item))}`,
 		follow,
-		open = $bindable(false)
+		writing = $bindable(false)
 	}: {
 		data: Cards;
 		back: { href: string; label: string };
@@ -48,9 +48,9 @@
 		/** Where the card of an act is that is not among these. */
 		other?: (id: number) => string;
 		/** On a follower's phone: the session, what to say of it above the rating, and going on for everybody. */
-		follow?: { together: Together; strip: Snippet; step: (by: 1 | -1) => void; stepping: boolean };
-		/** Whether the stars and the note are open. */
-		open?: boolean;
+		follow?: { together: Together; strip: Snippet; step: (by: 1 | -1) => void; stepping: boolean; /** The crew has gone on from this card. */ behind: boolean };
+		/** The person is in the note box: the card stays, whoever goes on (changes/stay-in-step.md). */
+		writing?: boolean;
 	} = $props();
 	const list = $derived(data.list);
 	const mode = $derived(modeOf(list.mode));
@@ -96,9 +96,8 @@
 	function go(to: number, along = false) {
 		clearTimeout(timer);
 		if (to < 0 || to >= items.length || to === index) return;
-		flushNote();
+		close();
 		shown = items[to].id;
-		open = false;
 		show(items[to].id);
 		scroller?.scrollTo(0, 0);
 		goto(address(to, items[to]), { shallow: true, replace: true });
@@ -174,7 +173,8 @@
 		starting = false;
 	}
 	// On a TV the others can go on too (changes/shared-remote.md). Theirs is the way as well:
-	// this phone comes along, once nobody writes on it.
+	// this phone comes along, unless somebody writes a note on it.
+	const behind = $derived(follow ? follow.behind : leading && !!together.gone && !isAt(together.gone, at(item.id)));
 	function come(s: Session) {
 		together.gone = null;
 		const to = items.findIndex((x) => x.id === s.item.id);
@@ -184,7 +184,7 @@
 	}
 	$effect(() => {
 		const s = together.gone;
-		if (s && leading && !open) untrack(() => come(s));
+		if (s && leading && !writing) untrack(() => come(s));
 	});
 	// Where this phone was with the crew: coming back there is no wish to take them back.
 	const LED = 'led';
@@ -293,6 +293,7 @@
 	}
 
 	// --- Stars and note, behind a tap ---
+	let open = $state(false);
 	let note = $state(untrack(() => data.list.items[data.index].rating?.note ?? ''));
 	let noteBox: HTMLTextAreaElement | undefined = $state();
 	let noteTimer: ReturnType<typeof setTimeout> | undefined;
@@ -301,6 +302,25 @@
 		open = true;
 		await tick();
 		if (focusNote) noteBox?.focus();
+	}
+	function close() {
+		flushNote();
+		open = false;
+		written();
+	}
+	let leaving: ReturnType<typeof setTimeout> | undefined;
+	function writes() {
+		clearTimeout(leaving);
+		writing = true;
+	}
+	function written() {
+		clearTimeout(leaving);
+		writing = false;
+	}
+	/** Not at once: the tap that left the note box is still meant for this card. */
+	function leaves() {
+		clearTimeout(leaving);
+		leaving = setTimeout(written, 400);
 	}
 	const star = (stars: number | null) => rating && rate({ ...rating, stars });
 	function flushNote() {
@@ -314,6 +334,7 @@
 	}
 	function clear() {
 		clearTimeout(noteTimer);
+		written(); // the box can't be used without a rating
 		note = '';
 		rate(null);
 	}
@@ -324,7 +345,7 @@
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
 		if (e.key === 'Escape') {
 			starKey = false;
-			if (open) (flushNote(), (open = false));
+			if (open) close();
 			(document.activeElement as HTMLElement | null)?.blur();
 			return;
 		}
@@ -384,6 +405,7 @@
 		return () => {
 			stop?.();
 			clearTimeout(timer);
+			clearTimeout(leaving);
 			flushNote();
 			// The page that comes next may have been loaded before the last save arrived.
 			const busy = [placing, ...[...savers.values()].map((s) => s.busy)].filter((p) => p !== null);
@@ -410,7 +432,7 @@
 	<main bind:this={scroller} ontouchstart={touchStart} ontouchmove={touchMove} ontouchend={touchEnd} ontouchcancel={() => ((from = null), (shift = 0))} style:transform={shift ? `translateX(${shift}px)` : undefined}>
 		{#if card}
 			{#key card.id}
-				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}{#if silent}<div class="elsewhere"><Scene /><p class="row"><span class="grow">It plays in the room.</span><button onclick={() => ((hearHere = true), (hushed = null))}>Play here</button></p></div>{:else}<Player act={card.id} videos={(card as Artist).videos} name={card.name} {follower} />{/if}{:else}<div class="top quiet"><Scene /></div>{/if}<Services act={card as Artist} />{/if}
+				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}{#if silent}<div class="elsewhere"><Scene /><p class="row"><span class="grow">It plays in the room.</span><button onclick={() => ((hearHere = true), (hushed = null))}>Play here</button></p></div>{:else}<Player act={card.id} videos={(card as Artist).videos} name={card.name} {follower} {behind} />{/if}{:else}<div class="top quiet"><Scene /></div>{/if}<Services act={card as Artist} />{/if}
 				<div class="facts"><Facts mode={mode.mode} {card} {items} {go} {other} deeper={mode.mode === 'music' ? `/act/${card.id}?from=${encodeURIComponent(address(index, item))}` : null} here={address(index, item)} more={several && !follow && together.session !== undefined && !leading ? listen : undefined} /></div>
 			{/key}
 		{:else}
@@ -427,7 +449,7 @@
 	</main>
 
 	<footer>
-		{#if follow}{@render follow.strip()}{:else if several}<NowPlaying {together} here={isAt(together.session, at(item.id))} />{/if}
+		{#if follow}{@render follow.strip()}{:else if several}<NowPlaying {together} here={isAt(together.session, at(item.id))} goOn={behind ? () => come(together.gone!) : undefined} />{/if}
 		{#if error}<p class="skip small" role="alert">{error}</p>{/if}
 		{#if open}
 			<div class="more" role="group" aria-label="Stars and note">
@@ -436,7 +458,7 @@
 					<div class="grow"><Stars {rating} give={star} /></div>
 					<button onclick={clear} disabled={!rating}>Clear</button>
 				</div>
-				<textarea rows="2" maxlength="2000" placeholder="Note" aria-label="Note" disabled={!rating} bind:this={noteBox} bind:value={note} oninput={typed} onchange={flushNote}></textarea>
+				<textarea rows="2" maxlength="2000" placeholder="Note" aria-label="Note" disabled={!rating} bind:this={noteBox} bind:value={note} oninput={typed} onchange={flushNote} onfocus={writes} onblur={leaves}></textarea>
 				{#if data.crew}
 					<label class="row small"><input type="checkbox" disabled={!rating} checked={rating?.note_shared ?? false} onchange={(e) => rating && rate({ ...rating, note: note.trim() || null, note_shared: e.currentTarget.checked })} /> {data.crew.name} may read the note</label>
 				{/if}
@@ -445,7 +467,7 @@
 		{/if}
 		{#if others}<Opinions look={others} />{/if}
 		<RatingBar {rating} choose={triage}>
-			<button class="toggle" aria-label="Stars and note" aria-expanded={open} onclick={() => (open ? (flushNote(), (open = false)) : more())}><Star full={!!rating?.stars} n={rating?.stars ?? undefined} />{#if rating?.note}<Icon name="note" />{/if}</button>
+			<button class="toggle" aria-label="Stars and note" aria-expanded={open} onclick={() => (open ? close() : more())}><Star full={!!rating?.stars} n={rating?.stars ?? undefined} />{#if rating?.note}<Icon name="note" />{/if}</button>
 		</RatingBar>
 		{#if alone}{@render alone()}{:else if !follow || together.session?.tv}<div class="moves">
 			<button disabled={!can(-1)} onclick={() => step(-1)}><Icon name="left" /> Previous</button>

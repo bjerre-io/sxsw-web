@@ -15,22 +15,25 @@ export const AWAY = "The tracker can't be reached right now. Try again in a mome
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** A JSON call to /api/v1<path>; anything but success throws an ApiError. */
+/** A JSON call to /api/v1<path>; anything but success throws an ApiError. No answer within
+ * the timeout (ms) is no connection. A change has none unless given: it may have been made. */
 export async function call<T = void>(
 	method: string,
 	path: string,
 	body?: unknown,
-	fetcher: typeof fetch = fetch,
-	retryAfter = 700
+	{ timeout = method === 'GET' ? 15_000 : 0, fetcher = fetch, retryAfter = 700 }: { timeout?: number; fetcher?: typeof fetch; retryAfter?: number } = {}
 ): Promise<T> {
 	for (let attempt = 0; ; attempt++) {
 		let r: Response;
+		let text: string;
 		try {
 			r = await fetcher('/api/v1' + path, {
 				method,
 				...(method === 'GET' ? {} : { keepalive: true }), // a save outlives the page
+				...(timeout ? { signal: AbortSignal.timeout(timeout) } : {}),
 				...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 			});
+			text = await r.text();
 		} catch {
 			throw new ApiError(0, 'No connection');
 		}
@@ -39,7 +42,6 @@ export async function call<T = void>(
 			await wait(retryAfter);
 			continue;
 		}
-		const text = await r.text();
 		let data: any = null;
 		try {
 			data = text ? JSON.parse(text) : null;

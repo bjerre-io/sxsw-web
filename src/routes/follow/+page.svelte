@@ -1,6 +1,6 @@
 <script lang="ts">
 	// A follower's phone: the card of what plays in the room, changing with it. It makes no
-	// sound, and it waits for somebody who is writing. While it plays on a TV this phone is
+	// sound, and it waits for somebody who is writing a note. While it plays on a TV this phone is
 	// a remote of it too (changes/shared-remote.md).
 	import { onMount, untrack } from 'svelte';
 	import { call } from '#lib/client.js';
@@ -21,7 +21,7 @@
 
 	const together = new Together(() => 2000, untrack(() => data.session));
 	let now = $state.raw(untrack(() => (data.session && data.card ? page(data.session, data.card) : null)));
-	let open = $state(false);
+	let writing = $state(false);
 	let problem = $state('');
 	onMount(() => {
 		const stop = together.watch();
@@ -40,7 +40,7 @@
 			const card = await call<Card>('GET', `/${modeOf(s.mode).path}/${s.item.id}`);
 			if (loading !== key) return; // it went on meanwhile
 			problem = '';
-			open = false;
+			writing = false;
 			now = page(s, card);
 		} catch (e) {
 			problem = e instanceof Error ? e.message : String(e); // tried again at the next turn
@@ -48,7 +48,7 @@
 		if (loading === key) loading = '';
 	}
 	$effect(() => {
-		if (next && !open) go(next);
+		if (next && !writing) go(next);
 	});
 
 	// --- On a TV: whoever goes on from this phone starts it there too, others only look. ---
@@ -87,7 +87,7 @@
 	<div class="strip row small" role="status" aria-label="Listen together">
 		{#if together.lost >= 3}
 			<span class="grow skip">No connection. This may not be what plays now.</span>
-		{:else if next && open}
+		{:else if next && writing}
 			<span class="grow cut">Now playing: <strong>{next.item.name}</strong></span>
 			<button class="primary" onclick={() => go(next)}>Go on</button>
 		{:else if problem}
@@ -103,7 +103,7 @@
 
 {#if now}
 	{#each [now] as n (n.key)}
-		<Cards data={n.data} back={{ href: '/', label: 'Stop following' }} address={() => '/follow'} follow={{ together, strip, step, stepping }} bind:open />
+		<Cards data={n.data} back={{ href: '/', label: 'Stop following' }} address={() => '/follow'} follow={{ together, strip, step, stepping, behind: !!next }} bind:writing />
 	{/each}
 {:else}
 	<main class="page">

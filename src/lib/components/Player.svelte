@@ -16,14 +16,16 @@
 	// deep: every clip there is, one after the other; the page around it lists them.
 	// follower: the crew's session plays on the TV and somebody else leads. Then here is
 	// whether this act plays on this phone all the same, and to() changes that.
+	// behind: the crew has gone on from this act. The TV plays theirs, and is not sent this one.
 	let {
 		videos,
 		act,
 		name,
 		deep = false,
 		chosen = $bindable(null),
-		follower
-	}: { videos: Video[] | null; act: number; name: string; deep?: boolean; chosen?: string | null; follower?: { here: boolean; to: (here: boolean) => void } } = $props();
+		follower,
+		behind = false
+	}: { videos: Video[] | null; act: number; name: string; deep?: boolean; chosen?: string | null; follower?: { here: boolean; to: (here: boolean) => void }; behind?: boolean } = $props();
 	const tv = $derived(follower?.here ? null : remote.tv);
 	const all = $derived(tabs(videos, deep));
 	const now = $derived(all.find((t) => t.id === chosen) ?? all[0]);
@@ -108,7 +110,7 @@
 	const elsewhere = $derived(!coming && (told ? !theirs : remote.now?.video_id !== now?.id));
 	$effect(() => {
 		const id = now?.id;
-		if (!tv || !id || told || remote.wants(id)) return;
+		if (!tv || !id || told || behind || remote.wants(id)) return;
 		const t = setTimeout(() => remote.play(act, id), FLICK);
 		return () => clearTimeout(t);
 	});
@@ -210,16 +212,16 @@
 		{#if tv}
 			<div class="tv" role="group" aria-label="On the TV">
 				<p class="row"><Icon name="tv" /><strong class="grow cut">{tv.name}</strong>
-					<span class="small" role="status">{#if remote.error}{:else if coming}Waiting for the TV…{:else if elsewhere}{remote.now ? 'Something else is on' : 'The TV reports nothing'}{:else if remote.now}{SAYS[remote.now.state]}{/if}</span></p>
-				{#if remote.error}<p class="small" role="alert">{remote.error}</p>{/if}
+					<span class="small" role="status">{#if behind}The crew has gone on{:else if remote.error}{:else if coming}Waiting for the TV…{:else if elsewhere}{remote.now ? 'Something else is on' : 'The TV reports nothing'}{:else if remote.now}{SAYS[remote.now.state]}{/if}</span></p>
+				{#if remote.error && !behind}<p class="small" role="alert">{remote.error}</p>{/if}
 				<div class="row wrap">
-					{#if remote.error || elsewhere}
+					{#if (remote.error || elsewhere) && !behind}
 						<button class="primary" onclick={() => remote.play(act, now.id)}>{remote.error ? 'Try again' : 'Play this'}</button>
 					{:else}
-						<button disabled={coming || remote.now?.state === 'ended'} onclick={() => remote.toggle()}>{remote.now?.state === 'paused' ? 'Resume' : 'Pause'}</button>
+						<button disabled={behind ? !remote.now : coming || remote.now?.state === 'ended'} onclick={() => remote.toggle()}>{remote.now?.state === 'paused' ? 'Resume' : 'Pause'}</button>
 					{/if}
 					<button onclick={() => (follower ? follower.to(true) : remote.off())}>Play here</button>
-					{#if remote.error}<a class="button" href="https://www.youtube.com/watch?v={now.id}" target="_blank" rel="noopener">Open in YouTube</a>{/if}
+					{#if remote.error && !behind}<a class="button" href="https://www.youtube.com/watch?v={now.id}" target="_blank" rel="noopener">Open in YouTube</a>{/if}
 					{#if !follower}<button class="plain more" onclick={toTVs}>TVs</button>{/if}
 				</div>
 			</div>
@@ -234,7 +236,7 @@
 			<div class="tabs" role="group" aria-label="Videos">
 				{#if !deep}
 					{#each all as t (t.id)}
-						<button class="chip" aria-pressed={t.id === now.id} title={t.title} onclick={() => pick(t.id)}>{t.label}</button>
+						<button class="chip" aria-pressed={t.id === now.id} disabled={!!tv && behind} title={t.title} onclick={() => pick(t.id)}>{t.label}</button>
 					{/each}
 				{/if}
 			</div>

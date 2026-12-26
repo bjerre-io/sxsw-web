@@ -3,7 +3,11 @@
 	// who leads, how many have rated it and a way to end it.
 	import type { Together } from '#lib/together.svelte.js';
 
-	let { together, here = false }: { together: Together; /** The page shows what is playing. */ here?: boolean } = $props();
+	let {
+		together,
+		here = false,
+		goOn
+	}: { together: Together; /** The page shows what is playing. */ here?: boolean; /** The one who leads is behind, writing: takes them to where the crew is. */ goOn?: () => void } = $props();
 	const s = $derived(together.session);
 	let error = $state('');
 	async function end() {
@@ -14,7 +18,10 @@
 
 {#if s}
 	<div class="now row small" role="status" aria-label="Now playing">
-		{#if s.you}
+		{#if s.you && goOn}
+			<span class="grow cut">Now playing: <strong>{s.item.name}</strong></span>
+			<button class="primary" onclick={goOn}>Go on</button>
+		{:else if s.you}
 			<span class="grow">{#if here}<strong>You lead.</strong>{:else}<span class="cut">You lead: <strong>{s.item.name}</strong></span>{/if} <span class="muted">{s.rated} of {s.members} have rated</span></span>
 			<button onclick={end}>End</button>
 		{:else}

@@ -8,6 +8,9 @@ const line = (page: Page) => page.getByRole('status', { name: 'Now playing' });
 const strip = (page: Page) => page.getByRole('status', { name: 'Listen together' });
 const rate = (page: Page, name: string) => page.getByRole('group', { name: 'Rating' }).getByRole('button', { name }).click();
 
+// Phones that ask each other's news every few seconds, for several steps.
+test.describe.configure({ timeout: 60_000 });
+
 test('a follower comes along, silent, and nobody is influenced', async ({ page, browser }) => {
 	await signIn(page);
 	const ben = await other(browser, 'Ben');
@@ -69,6 +72,7 @@ test('it waits for somebody who writes, and the note stays with its act', async 
 	await open(ben, '/follow');
 	await rate(ben, 'Maybe');
 	await button(ben, 'Stars and note').click();
+	await ben.getByRole('textbox', { name: 'Note' }).fill('great');
 	await button(page, 'Next').click();
 	await expect(strip(ben)).toContainText(`Now playing: ${items[1].name}`);
 	await expect(title(ben)).toHaveText(items[0].name);
@@ -112,4 +116,67 @@ test('without a crew there is nothing to follow', async ({ page }) => {
 	await expect(button(page, 'Listen together')).toHaveCount(0);
 	await open(page, '/follow');
 	await expect(page).toHaveURL('/crew');
+});
+
+// Nobody is left behind (changes/stay-in-step.md, T-40).
+const SESSION = /\/me\/crew\/session$/;
+async function two(page: Page, ben: Page) {
+	await crew(page, ben);
+	const list = await newList(page);
+	await open(page, `/l/${list}/1`);
+	const { items } = await api(page, 'GET', `/me/lists/${list}`);
+	await button(page, 'Listen together').click();
+	await expect(line(page)).toContainText('You lead');
+	await open(ben, '/follow');
+	await expect(title(ben)).toHaveText(items[0].name);
+	return items.map((x: { name: string }) => x.name) as string[];
+}
+
+test('a move that fails is sent again, unless the person has gone on or it was refused', async ({ page, browser }) => {
+	await signIn(page);
+	const ben = await other(browser, 'Ben');
+	const names = await two(page, ben);
+	let failing = 1;
+	let refusing = false;
+	const sent: number[] = [];
+	await page.route(SESSION, (r) => {
+		if (r.request().method() !== 'PUT') return r.fallback();
+		sent.push(r.request().postDataJSON().item_id);
+		if (refusing) return r.fulfill({ status: 404, json: { error: 'not_found' } });
+		return failing-- > 0 ? r.abort() : r.fallback();
+	});
+	await button(page, 'Next').click();
+	await expect(title(ben)).toHaveText(names[1]);
+	expect(sent).toHaveLength(2);
+	expect(sent[0]).toBe(sent[1]);
+
+	failing = 1;
+	await button(page, 'Next').click();
+	await expect.poll(() => sent.length).toBe(3);
+	await button(page, 'Previous').click();
+	await expect.poll(() => sent.length).toBe(4);
+	await page.waitForTimeout(3000); // longer than it waits before it sends one again
+	expect(sent.slice(3)).toEqual([sent[0]]);
+	await expect(title(ben)).toHaveText(names[1]);
+
+	refusing = true;
+	await button(page, 'Next').click();
+	await page.waitForTimeout(3000);
+	expect(sent).toHaveLength(5);
+	await ben.context().close();
+});
+
+test('who follows is not left behind by a request without an answer', async ({ page, browser }) => {
+	await signIn(page);
+	const ben = await other(browser, 'Ben');
+	const names = await two(page, ben);
+	let silent = false;
+	await ben.route(SESSION, (r) => {
+		if (silent) return r.fallback();
+		silent = true; // this one is never answered
+	});
+	await expect.poll(() => silent).toBe(true);
+	await button(page, 'Next').click();
+	await expect(title(ben)).toHaveText(names[1], { timeout: 14_000 });
+	await ben.context().close();
 });
