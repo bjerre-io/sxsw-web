@@ -74,7 +74,7 @@
 		</g>
 		{#if startled}<text class="huh" x="100" y="4">?!</text>{/if}
 		<g class={['otter', place]}>
-			<!-- On its back: tail, feet, belly, and the paws patting it. -->
+			<!-- On its back: tail, feet and belly. -->
 			<path d="M352 84q16 -2 24 -14" fill="none" stroke="#5e4b40" stroke-width="8" stroke-linecap="round" />
 			{#each [[346, 60], [360, 64]] as [x, y], i (i)}
 				<g class={['foot', i && 'other']} style:transform-origin="{x}px {y + 14}px">
@@ -84,13 +84,15 @@
 			{/each}
 			<path d="M244 104C244 74 254 56 280 56C318 54 356 58 368 84L370 104Z" fill="#6f5a4c" />
 			<path d="M262 104C262 80 270 62 286 62C322 59 346 64 352 78C346 88 310 88 296 104Z" fill="#efe4d6" />
-			<!-- Its arms, from the shoulders behind the head, the paws together on the belly. -->
-			{#each [{ d: 'M288 60Q312 55 327 64', x: 328, y: 65 }, { d: 'M284 68Q302 79 316 70', x: 317, y: 69 }] as a, i (i)}
-				{#if i || !reaching}
-					<g class={['arm', i && 'other']}>
-						<path d={a.d} fill="none" stroke="#5e4b40" stroke-width="8" stroke-linecap="round" />
-						<ellipse cx={a.x} cy={a.y} rx="6.5" ry="5" fill="#5e4b40" stroke="#efe4d6" stroke-width="1" paint-order="stroke" />
-						<path d="M{a.x + 2} {a.y - 2.5}l3 .6M{a.x + 2.5} {a.y + .8}l3 0" stroke="#3e3029" stroke-width="1.3" stroke-linecap="round" />
+			<!-- The paws together on its chest, under the chin, as sea otters rest: out of the cold
+			     water. The right one is nearer to us, and lower. -->
+			{#each [{ x: 318, y: 58, turn: -30 }, { x: 311, y: 64, turn: -40 }] as p, i (i)}
+				{#if !i || !reaching}
+					<g class={['paw', i && 'other']}>
+						<g transform="translate({p.x} {p.y}) rotate({p.turn})">
+							<ellipse rx="5.5" ry="8.5" fill="#5e4b40" stroke="#3e3029" stroke-width="0.8" />
+							<path d="M-2 -7v3.2M2 -7v3.2" stroke="#3e3029" stroke-width="1.2" stroke-linecap="round" />
+						</g>
 					</g>
 				{/if}
 			{/each}
@@ -185,14 +187,14 @@
 		.up { transform: translate(-7px, -5px); }
 		.bob { animation: bob 5s ease-in-out infinite; }
 		.groove { animation: groove 1.1s ease-in-out infinite; transform-origin: 274px 82px; }
-		.arm { animation: pat 1.1s ease-in-out infinite; transform-origin: 288px 64px; }
+		.paw { animation: pat 1.1s ease-in-out infinite; }
 		.foot { animation: kick 1.1s ease-in-out infinite; }
 		.other { animation-direction: reverse; }
 		.note { animation: note 3.3s linear infinite; }
 	}
 	@keyframes bob { 50% { transform: translateY(4px); } }
 	@keyframes groove { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(2px); } }
-	@keyframes pat { 50% { transform: rotate(-7deg); } }
+	@keyframes pat { 50% { transform: translate(-0.5px, -1.5px); } }
 	@keyframes kick { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
 	@keyframes note { 0% { opacity: 0; transform: none; } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -40px) rotate(14deg); } }
 </style>

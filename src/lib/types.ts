@@ -5,7 +5,8 @@ export type Triage = 'must' | 'maybe' | 'skip';
 export type Kind = 'artist' | 'film' | 'speaker';
 
 export interface Rating {
-	triage: Triage;
+	/** null: stars or a note only. Rated is what has one. */
+	triage: Triage | null;
 	stars: number | null;
 	note: string | null;
 	/** The crew may read the note. */

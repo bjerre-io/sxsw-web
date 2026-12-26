@@ -65,7 +65,7 @@ test('a crew: make it, invite, join signed out, and rate without influence', asy
 	// Clearing hides it again.
 	await ben.getByRole('button', { name: 'Previous' }).click();
 	await expect(others(ben)).toHaveText(/Ann Must 5 stars\s*$/);
-	await ben.getByRole('button', { name: 'Stars and note' }).click();
+	await ben.getByRole('button', { name: 'Note', exact: true }).click();
 	await ben.getByRole('button', { name: 'Clear' }).click();
 	await expect(others(ben)).toHaveText(/Ann has rated it\. Rate it to see how\./);
 

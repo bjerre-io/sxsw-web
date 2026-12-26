@@ -21,7 +21,7 @@ function sorted<T extends Item>(rated: { item: T; value: number; stars: number |
 		.sort((a, b) => b.value - a.value || (b.stars ?? 0) - (a.stars ?? 0) || a.item.name.localeCompare(b.item.name, 'en'));
 }
 
-export const mine = (items: Item[]) => sorted(items.flatMap((item) => (item.rating ? [{ item, value: VALUE[item.rating.triage], stars: item.rating.stars }] : [])));
+export const mine = (items: Item[]) => sorted(items.flatMap((item) => (item.rating?.triage ? [{ item, value: VALUE[item.rating.triage], stars: item.rating.stars }] : [])));
 
 /** The crew's: what at least two rated, or what is settled. Nothing the person has not rated
  * themselves: of that the server only tells who has. */

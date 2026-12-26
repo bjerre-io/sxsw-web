@@ -10,9 +10,9 @@
 
 	let { data }: PageProps = $props();
 	const s = $derived(data.showcase);
-	const rest = $derived(s.acts.filter((a) => a.item && !a.item.rating).length);
+	const rest = $derived(s.acts.filter((a) => a.item && !a.item.rating?.triage).length);
 	// On a bill with a must, the others are worth a second listen.
-	const again = $derived(s.standing.musts ? s.acts.filter((a) => a.item?.rating && a.item.rating.triage !== 'must').length : 0);
+	const again = $derived(s.standing.musts ? s.acts.filter((a) => a.item?.rating?.triage && a.item.rating.triage !== 'must').length : 0);
 	const from = $derived(`?from=${encodeURIComponent(data.from)}`);
 
 	let busy = $state(false);

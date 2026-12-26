@@ -4,6 +4,7 @@
 	import { refreshAll } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
 	import { call } from '#lib/client.js';
+	import { rated } from '#lib/rating.js';
 	import { remote } from '#lib/remote.svelte.js';
 	import { Saver } from '#lib/saver.js';
 	import { length, tabs } from '#lib/show.js';
@@ -46,8 +47,13 @@
 	const saver = new Saver(
 		untrack(() => data.rating),
 		async (r) => {
-			const answer = await call<{ crew: Look | null }>('PUT', path, r);
-			if (data.look) look = answer.crew;
+			if (r) {
+				const answer = await call<{ crew: Look | null }>('PUT', path, r);
+				if (data.look) look = answer.crew;
+			} else {
+				await call('DELETE', path);
+				if (data.look) look = (await call<{ crew: Look | null }>('GET', `/me/crew/ratings/artist/${act.id}`)).crew;
+			}
 		},
 		(r, why) => {
 			rating = r;
@@ -56,7 +62,7 @@
 	);
 	function rate(change: Partial<Rating>) {
 		problem = '';
-		const r = { triage: 'maybe', stars: null, note: null, note_shared: false, ...rating, ...change } as Rating;
+		const r = rated(rating, change);
 		rating = r;
 		saver.set(r);
 	}
@@ -99,8 +105,9 @@
 	</header>
 
 	{#if now}
+		<!-- Outside the section: it stays in sight down the whole page. -->
+		<Player act={act.id} videos={act.videos} name={act.name} deep bind:chosen />
 		<section aria-label="Clips">
-			<Player act={act.id} videos={act.videos} name={act.name} deep bind:chosen />
 			<Services {act} />
 			<ol class="clips">
 				{#each clips as c (c.id)}

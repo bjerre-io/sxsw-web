@@ -27,9 +27,9 @@
 	<span class="name">{item.name}{#if item.new}{' '}<span class="new">New</span>{/if}</span>
 	{#if sub}<span class="muted small cut">{sub}</span>{/if}
 </span>
-{#if mark}
-	<span class="mark {mark.triage}" title={mark.label}>
-		<Icon name={mark.triage} /><span class="sr">{mark.label}</span>{#if item.rating?.stars}<span class="small" title="{item.rating.stars} stars"><Star n={item.rating.stars} /></span>{/if}
+{#if mark || item.rating?.stars}
+	<span class={['mark', mark?.triage ?? 'muted']} title={mark?.label}>
+		{#if mark}<Icon name={mark.triage} /><span class="sr">{mark.label}</span>{/if}{#if item.rating?.stars}<span class="small" title="{item.rating.stars} stars"><Star n={item.rating.stars} /></span>{/if}
 	</span>
 {/if}
 

@@ -5,6 +5,7 @@
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { call } from '#lib/client.js';
 	import { keep, kept, visit } from '#lib/kept.js';
+	import { rated as changed } from '#lib/rating.js';
 	import { remote } from '#lib/remote.svelte.js';
 	import { research } from '#lib/research.js';
 	import { Saver } from '#lib/saver.js';
@@ -20,7 +21,6 @@
 	import NowPlaying from '#lib/components/NowPlaying.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import RatingBar from '#lib/components/RatingBar.svelte';
-	import Star from '#lib/components/Star.svelte';
 	import Stars from '#lib/components/Stars.svelte';
 
 	type Card = Artist | Film | Speaker;
@@ -157,6 +157,8 @@
 	let hearHere = $state(false); // a follower's phone is silent until asked, for each act
 	let hushed: number | null = $state(null); // the act somebody else took the TV over from
 	const silent = $derived(follow ? !hearHere && !remote.shared : hushed === item.id);
+	/** The player is there, with its row of settings. */
+	const playing = $derived(mode.mode === 'music' && !silent && !!card && tabs((card as Artist).videos).length > 0);
 	const follower = $derived(follow && remote.shared ? { here: hearHere, to: (here: boolean) => (hearHere = here) } : undefined);
 	let starting = $state(false);
 	async function lead() {
@@ -278,21 +280,31 @@
 	}
 
 	const PAUSE = 600;
+	const REACH = 1200; // time to get to the stars
 	const READ = 2500; // with somebody else's rating to look at
 	let advance = $state(true);
 	function triage(t: Triage) {
-		clearTimeout(timer);
-		rate({ stars: rating?.stars ?? null, note: rating?.note ?? null, note_shared: rating?.note_shared ?? false, triage: t });
-		// With the stars and the note open the person isn't done with this one.
-		// Nor are the others with what plays for all.
-		if (advance && !open && !leading && index < items.length - 1) timer = setTimeout(() => go(index + 1), others?.ratings.some((o) => o.rated && !o.you) ? READ : PAUSE);
+		rate(changed(rating, { triage: t }));
+		onward(rating?.stars ? PAUSE : REACH);
 	}
+	function star(stars: number | null) {
+		rate(changed(rating, { stars }));
+		onward(REACH); // another tap may correct it
+	}
+	/** To the next one by itself, once this one has a triage. */
+	function onward(after: number) {
+		clearTimeout(timer);
+		// With the note open the person isn't done with this one. Nor are the others with what plays for all.
+		if (goesOn && advance && !open && rating?.triage && index < items.length - 1) timer = setTimeout(() => go(index + 1), others?.ratings.some((o) => o.rated && !o.you) ? READ : after);
+	}
+	const goesOn = $derived(!alone && !follow && !leading);
 	function setAdvance(on: boolean) {
 		advance = on;
+		if (!on) clearTimeout(timer);
 		keep('advance', on ? '1' : '0');
 	}
 
-	// --- Stars and note, behind a tap ---
+	// --- The note, behind a tap ---
 	let open = $state(false);
 	let note = $state(untrack(() => data.list.items[data.index].rating?.note ?? ''));
 	let noteBox: HTMLTextAreaElement | undefined = $state();
@@ -322,11 +334,10 @@
 		clearTimeout(leaving);
 		leaving = setTimeout(written, 400);
 	}
-	const star = (stars: number | null) => rating && rate({ ...rating, stars });
 	function flushNote() {
 		clearTimeout(noteTimer);
 		const text = note.trim() || null;
-		if (rating && text !== (rating.note ?? null)) rate({ ...rating, note: text });
+		if (text !== (rating?.note ?? null)) rate(changed(rating, { note: text }));
 	}
 	function typed() {
 		clearTimeout(noteTimer);
@@ -334,7 +345,6 @@
 	}
 	function clear() {
 		clearTimeout(noteTimer);
-		written(); // the box can't be used without a rating
 		note = '';
 		rate(null);
 	}
@@ -357,7 +367,7 @@
 		else if (digit && digit <= 3) triage(TRIAGES[digit - 1].triage);
 		else if (e.key === 'n') more(true);
 		else if (e.key === 's') {
-			more();
+			clearTimeout(timer);
 			starKey = true;
 			e.preventDefault();
 			return;
@@ -417,6 +427,9 @@
 <svelte:head><title>{item.name}</title></svelte:head>
 <svelte:window onkeydown={key} onpagehide={flushNote} />
 
+{#snippet auto()}
+	<button class="auto" aria-pressed={advance} aria-label="Move on after rating" title="Move on after rating: {advance ? 'on' : 'off'}" onclick={() => setAdvance(!advance)}><Icon name="onward" /></button>
+{/snippet}
 {#snippet listen()}
 	<button class="chip" disabled={starting} onclick={lead}>{together.session ? 'Play this for all' : 'Listen together'}</button>
 {/snippet}
@@ -432,7 +445,8 @@
 	<main bind:this={scroller} ontouchstart={touchStart} ontouchmove={touchMove} ontouchend={touchEnd} ontouchcancel={() => ((from = null), (shift = 0))} style:transform={shift ? `translateX(${shift}px)` : undefined}>
 		{#if card}
 			{#key card.id}
-				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}{#if silent}<div class="elsewhere"><Scene /><p class="row"><span class="grow">It plays in the room.</span><button onclick={() => ((hearHere = true), (hushed = null))}>Play here</button></p></div>{:else}<Player act={card.id} videos={(card as Artist).videos} name={card.name} {follower} {behind} />{/if}{:else}<div class="top quiet"><Scene /></div>{/if}<Services act={card as Artist} />{/if}
+				{#if goesOn && !playing}<div class="row settings">{@render auto()}</div>{/if}
+				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}{#if silent}<div class="elsewhere"><Scene /><p class="row"><span class="grow">It plays in the room.</span><button onclick={() => ((hearHere = true), (hushed = null))}>Play here</button></p></div>{:else}<Player act={card.id} videos={(card as Artist).videos} name={card.name} {follower} {behind} extra={goesOn ? auto : undefined} />{/if}{:else}<div class="top quiet"><Scene /></div>{/if}<Services act={card as Artist} />{/if}
 				<div class="facts"><Facts mode={mode.mode} {card} {items} {go} {other} deeper={mode.mode === 'music' ? `/act/${card.id}?from=${encodeURIComponent(address(index, item))}` : null} here={address(index, item)} more={several && !follow && together.session !== undefined && !leading ? listen : undefined} /></div>
 			{/key}
 		{:else}
@@ -452,23 +466,20 @@
 		{#if follow}{@render follow.strip()}{:else if several}<NowPlaying {together} here={isAt(together.session, at(item.id))} goOn={behind ? () => come(together.gone!) : undefined} />{/if}
 		{#if error}<p class="skip small" role="alert">{error}</p>{/if}
 		{#if open}
-			<div class="more" role="group" aria-label="Stars and note">
-				{#if !rating}<p class="muted small">Choose must, maybe or skip first.</p>{/if}
-				<div class="row">
-					<div class="grow"><Stars {rating} give={star} /></div>
-					<button onclick={clear} disabled={!rating}>Clear</button>
-				</div>
-				<textarea rows="2" maxlength="2000" placeholder="Note" aria-label="Note" disabled={!rating} bind:this={noteBox} bind:value={note} oninput={typed} onchange={flushNote} onfocus={writes} onblur={leaves}></textarea>
+			<div class="more" role="group" aria-label="Note">
+				<textarea rows="2" maxlength="2000" placeholder="Note" aria-label="Note" bind:this={noteBox} bind:value={note} oninput={typed} onchange={flushNote} onfocus={writes} onblur={leaves}></textarea>
 				{#if data.crew}
-					<label class="row small"><input type="checkbox" disabled={!rating} checked={rating?.note_shared ?? false} onchange={(e) => rating && rate({ ...rating, note: note.trim() || null, note_shared: e.currentTarget.checked })} /> {data.crew.name} may read the note</label>
+					<label class="row small"><input type="checkbox" disabled={!note.trim()} checked={rating?.note_shared ?? false} onchange={(e) => rate(changed(rating, { note: note.trim() || null, note_shared: e.currentTarget.checked }))} /> {data.crew.name} may read the note</label>
 				{/if}
-				{#if !alone}<label class="row small"><input type="checkbox" checked={advance} onchange={(e) => setAdvance(e.currentTarget.checked)} /> Go to the next one after rating</label>{/if}
 			</div>
 		{/if}
 		{#if others}<Opinions look={others} />{/if}
-		<RatingBar {rating} choose={triage}>
-			<button class="toggle" aria-label="Stars and note" aria-expanded={open} onclick={() => (open ? close() : more())}><Star full={!!rating?.stars} n={rating?.stars ?? undefined} />{#if rating?.note}<Icon name="note" />{/if}</button>
-		</RatingBar>
+		<div class="row given">
+			<div class="grow"><Stars {rating} give={star} /></div>
+			{#if rating}<button class="plain small muted" onclick={clear}>Clear</button>{/if}
+			<button class={['toggle', rating?.note && 'has']} aria-expanded={open} onclick={() => (open ? close() : more())}><Icon name="note" /> Note</button>
+		</div>
+		<RatingBar {rating} choose={triage} />
 		{#if alone}{@render alone()}{:else if !follow || together.session?.tv}<div class="moves">
 			<button disabled={!can(-1)} onclick={() => step(-1)}><Icon name="left" /> Previous</button>
 			{#if follow || index < items.length - 1}<button disabled={!can(1)} onclick={() => step(1)}>Next <Icon name="right" /></button>{:else}<a class="button" href={back.href}>Done</a>{/if}
@@ -488,7 +499,12 @@
 	.facts { padding: 0.9rem; display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); }
 	footer { padding: 0.5rem max(0.6rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left)); border-top: 1px solid var(--line); background: var(--bg); display: grid; gap: 0.5rem; }
 	.moves { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
-	.toggle { min-width: 58px; }
+	.given { gap: 0.3rem; }
+	.toggle { padding: 0.2rem 0.8rem; font-size: 0.9rem; }
+	.toggle.has { color: var(--accent); border-color: currentColor; font-weight: 700; }
+	.settings { justify-content: flex-end; padding: 0.4rem 0.9rem 0; }
+	.auto { flex: none; padding: 0.2rem 0.7rem; font-size: 0.9rem; }
+	.auto[aria-pressed='false'] { color: var(--muted); background: none; border-style: dashed; }
 	.more { display: grid; gap: 0.5rem; }
 	textarea { width: 100%; resize: vertical; }
 	input[type='checkbox'] { min-height: 0; width: 1.2rem; height: 1.2rem; }

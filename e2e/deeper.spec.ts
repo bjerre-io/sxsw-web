@@ -45,6 +45,9 @@ test('from the card to all clips, played one after the other, and back', async (
 	await page.waitForTimeout(300);
 	await expect(frame(page)).toHaveAttribute('src', /embed\/liveKKKKKK3/);
 
+	// Scrolled up first: for a moment the browser still gives a click to the video that was there.
+	await page.evaluate(() => scrollTo(0, 0));
+	await page.waitForTimeout(200);
 	await page.getByRole('link', { name: 'Back' }).click();
 	await expect(page).toHaveURL(card);
 });
@@ -100,7 +103,7 @@ test('acts close to it, and rating without moving on', async ({ page }) => {
 	await deeper(page);
 	const bar = page.getByRole('group', { name: 'Rating' });
 	await expect(page.getByRole('group', { name: 'Stars' }).locator('svg')).toHaveCount(5); // also before rating
-	await expect(page.getByRole('button', { name: '4 stars' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: '4 stars' })).toBeEnabled();
 	const top = async (name: string) => (await page.getByRole('group', { name }).boundingBox())!.y;
 	expect(await top('Stars')).toBeLessThan(await top('Rating'));
 	await bar.getByRole('button', { name: 'Must' }).click();
@@ -166,7 +169,6 @@ test('a rating that is still being saved on the way back reaches the card, which
 
 	await page.keyboard.press('ArrowLeft');
 	await expect(rating.getByRole('button', { name: 'Must' })).toHaveAttribute('aria-pressed', 'true');
-	await page.getByRole('button', { name: 'Stars and note' }).click();
 	await page.getByRole('button', { name: '4 stars' }).click();
 	await expect.poll(async () => (await api(page, 'GET', '/me/ratings')).ratings.map((r: any) => [r.triage, r.stars])).toEqual([['must', 4]]);
 });

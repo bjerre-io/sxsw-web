@@ -21,7 +21,7 @@
 	type Show = (typeof SHOWS)[number];
 	const LABEL: Record<Show, string> = { all: 'All', unrated: 'Unrated', must: 'Must', maybe: 'Maybe', skip: 'Skip' };
 	const show = $derived(SHOWS.find((s) => s === page.url.searchParams.get('show')) ?? 'all');
-	const fits = (it: Item, s: Show) => s === 'all' || (s === 'unrated' ? !it.rating : it.rating?.triage === s);
+	const fits = (it: Item, s: Show) => s === 'all' || (s === 'unrated' ? !it.rating?.triage : it.rating?.triage === s);
 	const shown = $derived(items.filter((it) => fits(it, show)));
 	const at = $derived(items.findIndex((it) => it.id === list.position));
 

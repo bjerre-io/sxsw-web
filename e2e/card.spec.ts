@@ -204,8 +204,7 @@ test('rate with stars and a note, change it, clear it; nobody else sees it', asy
 	const { items } = await api(page, 'GET', `/me/lists/${id}`);
 	const mine = async () => (await api(page, 'GET', '/me/ratings')).ratings.map((r: any) => [r.triage, r.stars, r.note]);
 
-	await page.getByRole('button', { name: 'Stars and note' }).click();
-	await expect(page.getByRole('button', { name: '4 stars' })).toBeDisabled();
+	await page.getByRole('button', { name: 'Note', exact: true }).click();
 	await press(page, 'Must').click();
 	await page.getByRole('button', { name: '4 stars' }).click();
 	await page.getByRole('textbox', { name: 'Note' }).fill('Front row');
@@ -231,6 +230,48 @@ test('rate with stars and a note, change it, clear it; nobody else sees it', asy
 	await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('');
 });
 
+// Docver sxsw-web, changes/rating-in-reach.md: T-53 and T-55.
+test('stars without must, maybe or skip: kept, not counted as rated, and gone with the last of them', async ({ page }) => {
+	const id = await cards(page, music);
+	const mine = async () => (await api(page, 'GET', '/me/ratings')).ratings.map((r: any) => [r.name, r.triage, r.stars]);
+	const star = (n: number) => page.getByRole('button', { name: `${n} stars` });
+	await star(3).click();
+	await expect.poll(mine).toEqual([['Amber Transit', null, 3]]);
+	await page.waitForTimeout(1500);
+	await expect(count(page)).toHaveText('1 / 14'); // stars alone don't go on
+	await star(3).click();
+	await expect.poll(mine).toEqual([]);
+	await star(4).click();
+	await expect.poll(mine).toEqual([['Amber Transit', null, 4]]);
+	await open(page, `/l/${id}`);
+	await expect(page.getByRole('link', { name: 'Unrated 14' })).toBeVisible();
+
+	await open(page, `/l/${id}/1`);
+	await expect(star(4)).toHaveAttribute('aria-pressed', 'true');
+	await press(page, 'Must').click();
+	await expect(count(page)).toHaveText('2 / 14');
+	// A star right after goes to the same act, and it goes on then.
+	await press(page, 'Maybe').click();
+	await star(5).click();
+	await expect(count(page)).toHaveText('3 / 14');
+	await expect.poll(mine).toEqual([['Amber Transit', 'must', 4], [expect.any(String), 'maybe', 5]]);
+});
+
+test('the video stays in sight while the text scrolls, but not on a phone on its side', async ({ page }) => {
+	await cards(page, music);
+	const main = page.getByRole('main');
+	const top = async () => (await page.locator('iframe').boundingBox())!.y - (await main.boundingBox())!.y;
+	const down = () => main.evaluate((m) => (m.scrollTo(0, m.scrollHeight), m.scrollTop));
+	await expect(page.locator('iframe')).toBeVisible();
+	await page.setViewportSize({ width: 390, height: 620 });
+	expect(await down()).toBeGreaterThan(60);
+	expect(Math.abs(await top())).toBeLessThan(2);
+	await page.screenshot({ path: test.info().outputPath('scrolled.png') });
+	await page.setViewportSize({ width: 844, height: 390 });
+	await down();
+	expect(await top()).toBeLessThan(-50);
+});
+
 test('a rating that is not saved shows an error and goes back', async ({ page }) => {
 	await cards(page, music);
 	await press(page, 'Maybe').click();
@@ -247,7 +288,7 @@ test('a rating that is not saved shows an error and goes back', async ({ page })
 test('a note that is not saved stays in its box, and goes with the next try', async ({ page }) => {
 	await cards(page, music);
 	const mine = async () => (await api(page, 'GET', '/me/ratings')).ratings.map((r: any) => [r.triage, r.note]);
-	await page.getByRole('button', { name: 'Stars and note' }).click();
+	await page.getByRole('button', { name: 'Note', exact: true }).click();
 	await press(page, 'Must').click();
 	await expect.poll(mine).toEqual([['must', null]]);
 	await page.route('**/api/v1/me/ratings/**', (r) => r.abort());
@@ -256,7 +297,7 @@ test('a note that is not saved stays in its box, and goes with the next try', as
 	await expect(page.getByRole('alert')).toContainText('not saved');
 	await expect(box).toHaveValue('Front row');
 	await page.unroute('**/api/v1/me/ratings/**');
-	await page.getByRole('button', { name: 'Stars and note' }).click(); // closes it
+	await page.getByRole('button', { name: 'Note', exact: true }).click(); // closes it
 	await expect.poll(mine).toEqual([['must', 'Front row']]);
 	await expect(page.getByRole('alert')).toHaveCount(0);
 });
@@ -284,9 +325,9 @@ test('ten in a row without scrolling; staying put can be chosen', async ({ page 
 	expect(await page.evaluate(() => scrollY)).toBe(0);
 	await expect.poll(async () => (await api(page, 'GET', '/me/ratings')).ratings.length).toBe(10);
 
-	await page.getByRole('button', { name: 'Stars and note' }).click();
-	await page.getByRole('checkbox').uncheck();
-	await page.getByRole('button', { name: 'Stars and note' }).click();
+	const auto = page.getByRole('button', { name: 'Move on after rating' });
+	await auto.click();
+	await expect(auto).toHaveAttribute('aria-pressed', 'false');
 	await press(page, 'Must').click();
 	await page.waitForTimeout(900);
 	await expect(count(page)).toHaveText('11 / 14');

@@ -73,7 +73,7 @@ test('it waits for somebody who writes, and the note stays with its act', async 
 	await expect(line(page)).toBeVisible();
 	await open(ben, '/follow');
 	await rate(ben, 'Maybe');
-	await button(ben, 'Stars and note').click();
+	await button(ben, 'Note').click();
 	await ben.getByRole('textbox', { name: 'Note' }).fill('great');
 	await button(page, 'Next').click();
 	await expect(strip(ben)).toContainText(`Now playing: ${items[1].name}`);

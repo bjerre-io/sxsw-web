@@ -22,7 +22,7 @@
 	});
 	const few = $derived(data.showcases.filter((s) => s.standing.score === null));
 	const leftOut = $derived(data.showcases.some((s) => s.standing.left_out > 0));
-	const unrated = (s: Showcase) => s.acts.some((a) => a.item && !a.item.rating);
+	const unrated = (s: Showcase) => s.acts.some((a) => a.item && !a.item.rating?.triage);
 	const rated = (s: Showcase) => `${s.standing.counted} of ${s.standing.acts} rated${data.of === 'crew' ? ' by all' : ''}`;
 
 	let busy = $state(false);

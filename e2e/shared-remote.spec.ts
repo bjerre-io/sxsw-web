@@ -126,12 +126,12 @@ test('two at once go one step; the one who leads comes along, after a note, from
 	await expect(title(ben)).toHaveText(names[1]);
 
 	await page.getByRole('group', { name: 'Rating' }).getByRole('button', { name: 'Must' }).click();
-	await button(page, 'Stars and note').click();
+	await button(page, 'Note').click();
 	await page.getByRole('textbox', { name: 'Note' }).fill('great bass');
 	await button(ben, 'Next').click();
 	await expect(line(page)).toContainText(names[2]);
 	await expect(title(page)).toHaveText(names[1]);
-	await button(page, 'Stars and note').click();
+	await button(page, 'Note').click();
 	await expect(title(page)).toHaveText(names[2]);
 	await on(2);
 
@@ -178,11 +178,11 @@ test('taking over: the same TV, and the phone of the one who led is silent', asy
 });
 
 // Changes/stay-in-step.md, T-39.
-const stars = (page: Page) => page.getByRole('group', { name: 'Stars and note' });
+const stars = (page: Page) => page.getByRole('group', { name: 'Stars' });
 const given = async (page: Page) => (await api(page, 'GET', '/me/ratings?year=2027')).ratings.map((r: { name: string; stars: number | null; note: string | null }) => [r.name, r.stars, r.note]);
 async function rateWithStars(page: Page) {
 	await page.getByRole('group', { name: 'Rating' }).getByRole('button', { name: 'Must' }).click();
-	await button(page, 'Stars and note').click();
+	await button(page, 'Note').click();
 	await stars(page).getByRole('button').nth(3).click();
 }
 /** What the TV plays, asked for long enough for a phone to have told it something else. */
@@ -199,7 +199,7 @@ test('open stars hold nobody, on neither phone, and stay with their act', async 
 	await rateWithStars(ben);
 	await button(page, 'Next').click();
 	await expect(title(ben)).toHaveText(names[1]);
-	await expect(stars(ben)).toHaveCount(0);
+	await expect(ben.getByRole('group', { name: 'Note' })).toHaveCount(0);
 	await on(1);
 	await stays(page, video);
 

@@ -6,7 +6,7 @@
 	// YouTube sometimes stops a video about a minute in: the player goes black and back to
 	// "not started", without an error. Then the card says so and offers a way on.
 	import { goto } from '$app/navigation';
-	import { onMount } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { keep, kept } from '#lib/kept.js';
 	import { remote } from '#lib/remote.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -24,8 +24,9 @@
 		deep = false,
 		chosen = $bindable(null),
 		follower,
-		behind = false
-	}: { videos: Video[] | null; act: number; name: string; deep?: boolean; chosen?: string | null; follower?: { here: boolean; to: (here: boolean) => void }; behind?: boolean } = $props();
+		behind = false,
+		extra
+	}: { videos: Video[] | null; act: number; name: string; deep?: boolean; chosen?: string | null; follower?: { here: boolean; to: (here: boolean) => void }; behind?: boolean; /** More for the row of play settings. */ extra?: Snippet } = $props();
 	const tv = $derived(follower?.here ? null : remote.tv);
 	const all = $derived(tabs(videos, deep));
 	const now = $derived(all.find((t) => t.id === chosen) ?? all[0]);
@@ -226,11 +227,11 @@
 				</div>
 			</div>
 		{:else}
-		<div class="frame">
+		<div class="stay"><div class="frame">
 			{#key `${now.id} ${again.times}`}
 				<iframe bind:this={frame} {@attach greets} src={src(now.id)} title="{name}: {now.title ?? now.label}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 			{/key}
-		</div>
+		</div></div>
 		{/if}
 		<div class="row bar">
 			<div class="tabs" role="group" aria-label="Videos">
@@ -242,8 +243,9 @@
 			</div>
 			{#if !tv}
 			<button class="sound" aria-label="Play on a TV" title="Play on a TV" disabled={finding} onclick={() => (follower ? follower.to(false) : toTV())}><Icon name="tv" /></button>
-			<button class="sound" aria-pressed={!muted} onclick={toggleSound}><Icon name={muted ? 'muted' : 'sound'} /> Sound {muted ? 'off' : 'on'}</button>
+			<button class="sound" aria-pressed={!muted} aria-label="Sound {muted ? 'off' : 'on'}" title="Sound {muted ? 'off' : 'on'}" onclick={toggleSound}><Icon name={muted ? 'muted' : 'sound'} /></button>
 			{/if}
+			{@render extra?.()}
 		</div>
 		{#if barred.includes(now.id) && !tv}
 			<div class="row stopped" role="status">
@@ -262,6 +264,10 @@
 {/if}
 
 <style>
+	/* The video stays while the page's text goes by under it; what is below it scrolls away. */
+	.player { display: contents; }
+	.stay { position: sticky; top: 0; z-index: 2; background: var(--bg); }
+	@media (max-height: 500px) { .stay { position: static; } } /* a phone on its side: it would cover all */
 	/* Never so tall that the facts disappear: on a wide window the width follows. */
 	.frame { aspect-ratio: 16 / 9; width: min(100%, 50dvh * 16 / 9); margin: 0 auto; background: #000; }
 	iframe { width: 100%; height: 100%; border: 0; display: block; }
