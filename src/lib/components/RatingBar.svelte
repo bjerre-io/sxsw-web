@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Must, maybe, skip; and beside them what a page adds.
 	import type { Snippet } from 'svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { TRIAGES, type Rating, type Triage } from '#lib/types.js';
 
 	let { rating, choose, children }: { rating: Rating | null; choose: (t: Triage) => void; children?: Snippet } = $props();
@@ -8,7 +9,7 @@
 
 <div class="bar" role="group" aria-label="Rating">
 	{#each TRIAGES as t (t.triage)}
-		<button class={['rate', t.triage]} aria-pressed={rating?.triage === t.triage} onclick={() => choose(t.triage)}>{t.label}</button>
+		<button class={['rate', t.triage]} aria-pressed={rating?.triage === t.triage} onclick={() => choose(t.triage)}><Icon name={t.triage} /> {t.label}</button>
 	{/each}
 	{@render children?.()}
 </div>

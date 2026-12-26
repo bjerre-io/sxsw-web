@@ -10,6 +10,7 @@
 	import Opinions from '#lib/components/Opinions.svelte';
 	import Star from '#lib/components/Star.svelte';
 	import type { PageProps } from './$types';
+	import Icon from '#lib/components/Icon.svelte';
 	import Way from '#lib/components/Way.svelte';
 
 	let { data }: PageProps = $props();
@@ -85,7 +86,7 @@
 				<div class="settle" role="group" aria-label="Settle {it.name}">
 					<input bind:value={note} maxlength="2000" placeholder="Why (optional)" aria-label="Why" autocomplete="off" />
 					<div class="row">
-						{#each TRIAGES as t (t.triage)}<button class={['grow', t.triage]} disabled={busy} onclick={() => settle(it, t.triage)}>{t.label}</button>{/each}
+						{#each TRIAGES as t (t.triage)}<button class={['grow', t.triage]} disabled={busy} onclick={() => settle(it, t.triage)}><Icon name={t.triage} /> {t.label}</button>{/each}
 					</div>
 					<div class="row">
 						{#if it.decision}<button class="grow" disabled={busy} onclick={() => takeBack(it)}>Take it back</button>{/if}
