@@ -7,6 +7,7 @@
 	import Armadillo from '#lib/components/Armadillo.svelte';
 	import Track from '#lib/components/Track.svelte';
 	import type { PageProps } from './$types';
+	import Way from '#lib/components/Way.svelte';
 
 	let { data }: PageProps = $props();
 	const link = (o: { year?: number | string; of?: string }) => `/showcases?year=${o.year ?? data.year}${(o.of ?? data.of) === 'crew' ? '&of=crew' : ''}`;
@@ -45,7 +46,7 @@
 
 <main class="page" aria-busy={busy}>
 	<header class="row top">
-		<a class="button plain" href="/" aria-label="Home">‹</a>
+		<Way />
 		<h1 class="grow">Showcases</h1>
 		<Armadillo />
 	</header>

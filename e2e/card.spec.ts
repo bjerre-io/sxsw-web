@@ -374,7 +374,7 @@ test('Back right after rating goes back, also when the answer takes a while', as
 		await r.continue().catch(() => {});
 	});
 	await press(page, 'Must').click();
-	await page.getByRole('banner').getByRole('link').click();
+	await page.getByRole('banner').getByRole('link', { name: 'Back' }).click();
 	await page.waitForTimeout(2500);
 	await expect(page).toHaveURL(`/l/${id}`);
 	await expect(page.getByRole('list', { name: 'Items' })).toBeVisible();

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Listening deeper into one act: all its clips one after the other, its own pages
 	// elsewhere, and the acts close to it. Rating here doesn't move on.
-	import { refreshAll } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
 	import { call } from '#lib/client.js';
 	import { rated } from '#lib/rating.js';
@@ -11,12 +11,12 @@
 	import type { Artist, Item, Look, Rating } from '#lib/types.js';
 	import ItemRow from '#lib/components/ItemRow.svelte';
 	import Opinions from '#lib/components/Opinions.svelte';
-	import Armadillo from '#lib/components/Armadillo.svelte';
 	import Press from '#lib/components/Press.svelte';
 	import Player from '#lib/components/Player.svelte';
 	import RatingBar from '#lib/components/RatingBar.svelte';
 	import Services from '#lib/components/Services.svelte';
 	import Stars from '#lib/components/Stars.svelte';
+	import Way from '#lib/components/Way.svelte';
 
 	interface Deep {
 		card: Artist;
@@ -93,15 +93,21 @@
 		asking = false;
 		remote.choose(act.id, id);
 	}
+	function key(e: KeyboardEvent) {
+		if (e.key !== 'Escape' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+		if (asking) asking = false;
+		else goto(data.from, { replace: true });
+	}
 </script>
 
+<svelte:window onkeydown={key} />
 <svelte:head><title>{act.name}: listen deeper</title></svelte:head>
 
 <main class="page">
 	<header class="row top">
-		<a class="button plain" href={data.from} aria-label="Back">‹</a>
-		<h1 class="grow">{act.name}</h1>
-		<Armadillo />
+		{#if data.from !== '/'}<Way />{/if}
+		<h1 class="grow cut">{act.name}</h1>
+		<Way href={data.from} label="Close" close />
 	</header>
 
 	{#if now}
@@ -160,8 +166,10 @@
 </footer>
 
 <style>
+	/* The way out stays, and the video under it. */
+	main.page { --band: calc(var(--tap) + 0.7rem + 5px + env(safe-area-inset-top)); --stay: var(--band); }
+	header { position: sticky; top: 0; z-index: 3; height: var(--band); }
 	main.page { --margin: 0.9rem; padding-bottom: calc(12rem + env(safe-area-inset-bottom)); }
-	h1 { overflow-wrap: anywhere; }
 	h2 { margin-bottom: 0.4rem; }
 	.clips { margin-top: 0.5rem; }
 	.clip { width: 100%; justify-content: flex-start; text-align: left; background: none; border-color: transparent; padding: 0.3rem 0.5rem; gap: 0.6rem; }

@@ -11,6 +11,7 @@
 	import Invitations from '#lib/components/Invitations.svelte';
 	import NowPlaying from '#lib/components/NowPlaying.svelte';
 	import type { PageProps } from './$types';
+	import Way from '#lib/components/Way.svelte';
 
 	let { data }: PageProps = $props();
 	const crew = $derived(data.crew);
@@ -103,7 +104,7 @@
 
 <main class="page" aria-busy={busy}>
 	<div class="row top">
-		<a class="button plain" href="/" aria-label="Home">‹</a>
+		<Way />
 		<h1 class="grow">{crew?.name ?? 'Rate together'}</h1>
 		<Armadillo />
 	</div>

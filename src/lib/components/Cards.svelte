@@ -12,7 +12,6 @@
 	import { tabs } from '#lib/show.js';
 	import { isAt, Together, type Place } from '#lib/together.svelte.js';
 	import { modeOf, TRIAGES, type Artist, type Crew, type Film, type Item, type Look, type Mode, type Rating, type Session, type Speaker, type Triage } from '#lib/types.js';
-	import Armadillo from '#lib/components/Armadillo.svelte';
 	import Scene from '#lib/components/Scene.svelte';
 	import Player from '#lib/components/Player.svelte';
 	import Services from '#lib/components/Services.svelte';
@@ -22,6 +21,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import RatingBar from '#lib/components/RatingBar.svelte';
 	import Stars from '#lib/components/Stars.svelte';
+	import Way from '#lib/components/Way.svelte';
 
 	type Card = Artist | Film | Speaker;
 	interface Cards {
@@ -436,10 +436,10 @@
 
 <div class="card">
 	<header class="row top" style:--done={(index + 1) / items.length}>
-		<a class="button plain" href={back.href} aria-label={back.label}>‹</a>
+		<Way {...back} />
 		<span class="grow cut muted small">{list.name}</span>
-		<Armadillo width={38} />
 		{#if !follow && !alone}<span class="small count" aria-live="polite">{index + 1} / {items.length}</span>{/if}
+		{#if back.href !== '/'}<Way />{/if}
 	</header>
 
 	<main bind:this={scroller} ontouchstart={touchStart} ontouchmove={touchMove} ontouchend={touchEnd} ontouchcancel={() => ((from = null), (shift = 0))} style:transform={shift ? `translateX(${shift}px)` : undefined}>
@@ -489,12 +489,12 @@
 
 <style>
 	.card { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); overflow: hidden; max-width: 900px; margin: 0 auto; }
-	header { padding: env(safe-area-inset-top) max(0.3rem, env(safe-area-inset-right)) 5px max(0.3rem, env(safe-area-inset-left)); gap: 0.2rem; }
+	header { padding: calc(0.3rem + env(safe-area-inset-top)) max(0.6rem, env(safe-area-inset-right)) calc(0.3rem + 5px) max(0.6rem, env(safe-area-inset-left)); gap: 0.6rem; }
 	.quiet, .elsewhere { padding-top: 1.4rem; }
 	.elsewhere { background: var(--night); color: #fff; }
 	.elsewhere p { padding: 0.5rem 0.9rem; }
 	.elsewhere button { color: var(--fg); }
-	.count { padding: 0 0.6rem 0 0.4rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.count { font-variant-numeric: tabular-nums; white-space: nowrap; }
 	main { overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; }
 	.facts { padding: 0.9rem; display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); }
 	footer { padding: 0.5rem max(0.6rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left)); border-top: 1px solid var(--line); background: var(--bg); display: grid; gap: 0.5rem; }

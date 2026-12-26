@@ -4,8 +4,8 @@
 	import { call } from '#lib/client.js';
 	import { remote } from '#lib/remote.svelte.js';
 	import type { TV } from '#lib/types.js';
-	import Armadillo from '#lib/components/Armadillo.svelte';
 	import type { PageProps } from './$types';
+	import Way from '#lib/components/Way.svelte';
 
 	let { data }: PageProps = $props();
 	let code = $state('');
@@ -49,9 +49,9 @@
 
 <main class="page" aria-busy={busy}>
 	<header class="row top">
-		<a class="button plain" href={data.from} aria-label="Back">‹</a>
+		<Way href={data.from} label="Back" />
 		<h1 class="grow">Play on a TV</h1>
-		<Armadillo />
+		{#if data.from !== '/'}<Way />{/if}
 	</header>
 	{#if error}<p class="skip" role="alert">{error}</p>{/if}
 

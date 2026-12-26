@@ -9,6 +9,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import ItemRow from '#lib/components/ItemRow.svelte';
 	import type { PageProps } from './$types';
+	import Way from '#lib/components/Way.svelte';
 
 	let { data }: PageProps = $props();
 	const list = $derived(data.list);
@@ -162,7 +163,7 @@
 
 <main class="page" aria-busy={saving > 0}>
 	<div class="row top">
-		<a class="button plain" href="/" aria-label="Home">‹</a>
+		<Way />
 		{#if renaming}
 			<form class="row grow" onsubmit={rename}>
 				<input class="grow" bind:value={newName} maxlength="200" aria-label="Name" {@attach focus} onkeydown={(e) => e.key === 'Escape' && (renaming = false)} />

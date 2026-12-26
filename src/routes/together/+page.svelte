@@ -10,6 +10,7 @@
 	import Opinions from '#lib/components/Opinions.svelte';
 	import Star from '#lib/components/Star.svelte';
 	import type { PageProps } from './$types';
+	import Way from '#lib/components/Way.svelte';
 
 	let { data }: PageProps = $props();
 	const mode = $derived(modeOf(data.mode));
@@ -100,7 +101,7 @@
 
 <main class="page" aria-busy={busy}>
 	<div class="row top">
-		<a class="button plain" href="/" aria-label="Home">‹</a>
+		<Way />
 		<h1 class="grow">Together</h1>
 		<a class="button" href="/crew">{data.crew.name}</a>
 	</div>

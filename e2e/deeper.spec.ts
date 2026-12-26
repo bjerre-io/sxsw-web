@@ -48,7 +48,7 @@ test('from the card to all clips, played one after the other, and back', async (
 	// Scrolled up first: for a moment the browser still gives a click to the video that was there.
 	await page.evaluate(() => scrollTo(0, 0));
 	await page.waitForTimeout(200);
-	await page.getByRole('link', { name: 'Back' }).click();
+	await page.getByRole('link', { name: 'Close' }).click();
 	await expect(page).toHaveURL(card);
 });
 
@@ -117,7 +117,7 @@ test('acts close to it, and rating without moving on', async ({ page }) => {
 	await expect(page.getByText('No clips of Glass Orchard yet.')).toBeVisible();
 	await expect(bar.getByRole('button', { name: 'Must' })).toHaveAttribute('aria-pressed', 'false');
 	await expect(page.getByRole('link', { name: /Kite Republic/ })).toContainText('4 stars');
-	await page.getByRole('link', { name: 'Back' }).click();
+	await page.getByRole('link', { name: 'Close' }).click();
 	await expect(page).toHaveURL(card);
 	await expect(page.getByRole('group', { name: 'Rating' }).getByRole('button', { name: 'Must' })).toHaveAttribute('aria-pressed', 'true');
 });
@@ -159,7 +159,7 @@ test('a rating that is still being saved on the way back reaches the card, which
 	await page.getByRole('link', { name: 'Listen deeper' }).click();
 	await expect(page).toHaveURL(/\/act\//);
 	await rating.getByRole('button', { name: 'Must' }).click();
-	await page.getByRole('link', { name: 'Back' }).click();
+	await page.getByRole('link', { name: 'Close' }).click();
 	await expect(page).toHaveURL(`/l/${id}/1`);
 	await page.keyboard.press('ArrowRight'); // on already when the save arrives
 	await expect(page.locator('.count')).toHaveText('2 / 14');
@@ -171,4 +171,33 @@ test('a rating that is still being saved on the way back reaches the card, which
 	await expect(rating.getByRole('button', { name: 'Must' })).toHaveAttribute('aria-pressed', 'true');
 	await page.getByRole('button', { name: '4 stars' }).click();
 	await expect.poll(async () => (await api(page, 'GET', '/me/ratings')).ratings.map((r: any) => [r.triage, r.stars])).toEqual([['must', 4]]);
+});
+
+// Docver sxsw-web, changes/getting-around.md: T-56.
+test('it closes from wherever one is, stays closed, and home is one tap away', async ({ page }) => {
+	const card = await kite(page);
+	await deeper(page);
+	const close = page.getByRole('link', { name: 'Close' });
+	const down = () => page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+	await down();
+	await page.waitForTimeout(300);
+	expect(await page.evaluate(() => scrollY)).toBeGreaterThan(100);
+	const x = (await close.boundingBox())!;
+	expect(x.y).toBeGreaterThanOrEqual(0);
+	const video = (await page.locator('iframe').boundingBox())!;
+	expect(video.y).toBeGreaterThanOrEqual(x.y + x.height); // under the band, not over it
+	expect(video.y).toBeLessThan(80);
+	await page.screenshot({ path: test.info().outputPath('deeper.png') });
+	await close.click();
+	await expect(page).toHaveURL(card);
+	await expect(page.locator('.count')).toBeVisible();
+	await page.goBack();
+	await expect(page).not.toHaveURL(/\/act\//);
+
+	await open(page, card);
+	await deeper(page);
+	await page.keyboard.press('Escape');
+	await expect(page).toHaveURL(card);
+	await page.getByRole('link', { name: 'Home' }).click();
+	await expect(page).toHaveURL('/');
 });

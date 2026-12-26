@@ -3,10 +3,10 @@
 	import { goto } from '$app/navigation';
 	import { call } from '#lib/client.js';
 	import { day, join, words } from '#lib/show.js';
-	import Armadillo from '#lib/components/Armadillo.svelte';
 	import ItemRow from '#lib/components/ItemRow.svelte';
 	import Track from '#lib/components/Track.svelte';
 	import type { PageProps } from './$types';
+	import Way from '#lib/components/Way.svelte';
 
 	let { data }: PageProps = $props();
 	const s = $derived(data.showcase);
@@ -35,9 +35,9 @@
 
 <main class="page" aria-busy={busy}>
 	<header class="row top">
-		<a class="button plain" href={data.from} aria-label="Back">‹</a>
+		<Way href={data.from} label="Back" />
 		<h1 class="grow">{s.name}</h1>
-		<Armadillo />
+		{#if data.from !== '/'}<Way />{/if}
 	</header>
 
 	<div class="facts">

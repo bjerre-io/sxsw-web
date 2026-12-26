@@ -12,6 +12,7 @@
 	import Activity from '#lib/components/Activity.svelte';
 	import ItemRow from '#lib/components/ItemRow.svelte';
 	import type { PageProps } from './$types';
+	import Way from '#lib/components/Way.svelte';
 
 	let { data, form }: PageProps = $props();
 	const c = $derived(data.choice);
@@ -83,7 +84,7 @@
 
 <main class="page">
 	<div class="row top">
-		<a class="button plain" href="/" aria-label="Home">‹</a>
+		<Way />
 		<h1 class="grow">Explore</h1>
 		<Activity name={c.mode} size={40} />
 	</div>

@@ -266,7 +266,7 @@
 <style>
 	/* The video stays while the page's text goes by under it; what is below it scrolls away. */
 	.player { display: contents; }
-	.stay { position: sticky; top: 0; z-index: 2; background: var(--bg); }
+	.stay { position: sticky; top: var(--stay, 0px); z-index: 2; background: var(--bg); }
 	@media (max-height: 500px) { .stay { position: static; } } /* a phone on its side: it would cover all */
 	/* Never so tall that the facts disappear: on a wide window the width follows. */
 	.frame { aspect-ratio: 16 / 9; width: min(100%, 50dvh * 16 / 9); margin: 0 auto; background: #000; }

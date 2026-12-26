@@ -10,6 +10,7 @@
 	import Armadillo from '#lib/components/Armadillo.svelte';
 	import Cards from '#lib/components/Cards.svelte';
 	import type { PageProps } from './$types';
+	import Way from '#lib/components/Way.svelte';
 
 	let { data }: PageProps = $props();
 	type Card = Artist | Film | Speaker;
@@ -109,7 +110,7 @@
 {:else}
 	<main class="page">
 		<header class="row top">
-			<a class="button plain" href="/" aria-label="Home">‹</a>
+			<Way />
 			<h1 class="grow">Listen together</h1>
 			<Armadillo />
 		</header>

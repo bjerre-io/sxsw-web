@@ -140,7 +140,7 @@ test('two at once go one step; the one who leads comes along, after a note, from
 	await button(ben, 'Previous').click();
 	await on(1);
 	const sent = plays.ann;
-	await page.getByRole('link', { name: 'Back' }).click();
+	await page.getByRole('link', { name: 'Close' }).click();
 	await expect(title(page)).toHaveText(names[1]);
 	await button(ben, 'Next').click();
 	await expect(title(page)).toHaveText(names[2]);

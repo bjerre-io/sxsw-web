@@ -15,6 +15,7 @@
 	import Star from '#lib/components/Star.svelte';
 	import Track from '#lib/components/Track.svelte';
 	import type { PageProps } from './$types';
+	import Way from '#lib/components/Way.svelte';
 
 	let { data }: PageProps = $props();
 	const whose = $derived(data.whose);
@@ -76,7 +77,7 @@
 
 <main class="page">
 	<div class="row top">
-		<a class="button plain" href="/" aria-label="Home">‹</a>
+		<Way />
 		<h1 class="grow">Finds</h1>
 	</div>
 
