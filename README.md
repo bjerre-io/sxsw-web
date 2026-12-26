@@ -22,7 +22,7 @@ keeps the app's shell and nothing else.
 | `/look/{id}?` | One act, film or speaker by itself, with the choice of `/explore` behind it: hear it, rate it, start a list from here. `from=`: named on another card |
 | `/l/{list}` | The list: re-arrange, remove, filter by rating, rename or delete the list. What comes to fit its filter is in it by itself, at the end, marked *New* |
 | `/l/{list}/{n}` | One at a time: videos, icons of the services the act is on, facts, rating. Swipe, buttons or keys: arrows, `1` `2` `3` must maybe skip, `s` then `1`-`5` stars, `n` note. With a crew: who else has rated it, and once you have, what |
-| `/crew` | The people you rate together with: make a crew or join one, listen together with one of your lists, invite with a link, leave |
+| `/crew` | The people you rate together with: make a crew or join one, listen together with one of your lists, invite with a link or by mail address, leave |
 | `/join#<token>` | A join link: who it is from, and joining. Opens signed out; no server sees the token until it is used |
 | `/together` | What the crew rated: agreed, close, split, waiting; settle a split; *Our plan* |
 | `/picks?mode=&year=&of=` | What you, or your crew, rated must or maybe, best first; filter by must or maybe, stars and genre |

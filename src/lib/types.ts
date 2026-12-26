@@ -16,8 +16,27 @@ export interface Rating {
 export interface Crew {
 	name: string;
 	members: { name: string; you: boolean }[];
-	/** Join links that can still be used. */
+	/** Invites that can still be used. */
 	invites: number;
+}
+
+/** One of them (/me/crew/invites); email null: a join link. */
+export interface OpenInvite {
+	id: number;
+	email: string | null;
+	expires: string;
+}
+
+/** What an invite shows before joining. */
+export interface Invited {
+	crew: string;
+	from: string;
+	members: string[];
+}
+
+/** One for the address the person signed in with (/me/invites). */
+export interface ForMe extends Invited {
+	id: number;
 }
 
 /** How the crew sees one item. Until the person has rated it themselves (for_you), they

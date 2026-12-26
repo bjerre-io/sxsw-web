@@ -5,9 +5,10 @@
 	import { onMount, untrack } from 'svelte';
 	import { call } from '#lib/client.js';
 	import { Together } from '#lib/together.svelte.js';
-	import type { FullList, List } from '#lib/types.js';
+	import type { FullList, List, OpenInvite } from '#lib/types.js';
 	import Activity from '#lib/components/Activity.svelte';
 	import Armadillo from '#lib/components/Armadillo.svelte';
+	import Invitations from '#lib/components/Invitations.svelte';
 	import NowPlaying from '#lib/components/NowPlaying.svelte';
 	import type { PageProps } from './$types';
 
@@ -23,6 +24,8 @@
 	let error = $state('');
 	let link = $state(''); // shown once: the server keeps only a hash of it
 	let copied = $state(false);
+	let email = $state('');
+	let invited = $state(''); // the address just invited
 	let leaving = $state(false);
 	let pasted = $state('');
 
@@ -62,7 +65,22 @@
 			link = `${location.origin}/join#${token}`;
 			copied = false;
 		});
-	const withdraw = () => run(async () => (await call('DELETE', '/me/crew/invites'), (link = '')));
+	const inviteAddress = (e: SubmitEvent) => {
+		e.preventDefault();
+		invited = '';
+		return run(async () => {
+			const made = await call<OpenInvite>('POST', '/me/crew/invites', { email });
+			invited = made.email ?? '';
+			email = '';
+		});
+	};
+	const withdraw = (i: OpenInvite) =>
+		run(async () => {
+			await call('DELETE', `/me/crew/invites/${i.id}`);
+			if (i.email === null) link = ''; // it may have been this one
+			else if (i.email === invited) invited = '';
+		});
+	const until = (i: OpenInvite) => new Date(i.expires).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 	const leave = () => run(async () => (await call('DELETE', '/me/crew'), (link = ''), (leaving = false)));
 	async function send() {
 		if (navigator.share) {
@@ -90,6 +108,7 @@
 		<Armadillo />
 	</div>
 	{#if error}<p class="skip" role="alert">{error}</p>{/if}
+	<Invitations invites={data.invites} />
 
 	{#if crew}
 		<ul aria-label="Members">
@@ -119,16 +138,29 @@
 
 		<section aria-label="Invite">
 			<h2>Invite someone</h2>
+			<form class="row" onsubmit={inviteAddress}>
+				<input class="grow" type="email" bind:value={email} required maxlength="254" aria-label="Their mail address" placeholder="name@example.com" autocomplete="off" />
+				<button disabled={busy}>Invite</button>
+			</form>
+			{#if invited}
+				<p role="status" class="small wrap"><strong>{invited}</strong> is asked when they open this app. No mail goes out, so tell them.</p>
+			{:else}
+				<p class="muted small">They are asked when they sign in here. They need an account for this app, with this address.</p>
+			{/if}
 			{#if link}
 				<input readonly value={link} aria-label="Join link" onfocus={(e) => e.currentTarget.select()} />
 				<div class="row"><button class="primary" onclick={send}>Send</button><button onclick={copy}>{copied ? 'Copied' : 'Copy'}</button></div>
 				<p class="muted small">Works once, within 7 days, for whoever opens it. It isn't shown again.</p>
 			{:else}
-				<div><button class={{ primary: crew.members.length === 1 }} disabled={busy} onclick={invite}>Make a join link</button></div>
-				<p class="muted small">They need their own account for this app.</p>
+				<div><button disabled={busy} onclick={invite}>Make a join link</button></div>
+				<p class="muted small">Or send a link, for whoever opens it with an account for this app.</p>
 			{/if}
-			{#if crew.invites}
-				<div class="row"><span class="grow small">{crew.invites} unused {crew.invites === 1 ? 'link' : 'links'}</span><button onclick={withdraw}>Withdraw</button></div>
+			{#if data.open.length}
+				<ul aria-label="Open invites">
+					{#each data.open as i (i.id)}
+						<li class="row"><span class="grow small wrap">{i.email ?? 'Join link'} <span class="muted">until {until(i)}</span></span><button disabled={busy} aria-label="Withdraw {i.email ?? 'join link'}" onclick={() => withdraw(i)}>Withdraw</button></li>
+					{/each}
+				</ul>
 			{/if}
 		</section>
 
@@ -162,6 +194,7 @@
 	section, form:not(.row) { display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); }
 	label { display: grid; gap: 0.3rem; }
 	li { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+	.wrap { overflow-wrap: anywhere; min-width: 0; }
 	.start { width: 100%; padding: 0.4rem 0; background: none; border: 0; text-align: left; justify-content: start; gap: 0.7rem; }
 	.note { padding: 0.7rem 0.8rem; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 0.6rem; }
 </style>

@@ -9,6 +9,7 @@ import type { Crew } from '../types.js';
 export function concerns(method: string, path: string): 'session' | 'tv' | null {
 	if (method === 'GET' || method === 'HEAD') return null;
 	if (/^v1\/me\/(crew\/(session(\/(tv|move))?|join)|ratings\/[^/]+\/[^/]+)$/.test(path)) return 'session';
+	if (method === 'POST' && /^v1\/me\/invites\/[^/]+$/.test(path)) return 'session'; // joined
 	return /^v1\/me\/tvs\/[^/]+\/(play|pause|resume)$/.test(path) ? 'tv' : null;
 }
 

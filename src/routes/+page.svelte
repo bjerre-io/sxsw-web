@@ -4,6 +4,7 @@
 	import { MODES } from '#lib/types.js';
 	import { Together } from '#lib/together.svelte.js';
 	import Activity, { COLOURS } from '#lib/components/Activity.svelte';
+	import Invitations from '#lib/components/Invitations.svelte';
 	import NowPlaying from '#lib/components/NowPlaying.svelte';
 	import Scene from '#lib/components/Scene.svelte';
 	import type { PageProps } from './$types';
@@ -50,6 +51,7 @@
 		<Scene alone />
 	</header>
 
+	<Invitations invites={data.invites} />
 	<NowPlaying {together} />
 
 	<nav aria-label="What to do">

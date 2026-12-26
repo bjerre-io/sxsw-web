@@ -24,7 +24,7 @@ test('a crew: make it, invite, join signed out, and rate without influence', asy
 	await page.getByRole('button', { name: 'Make the crew' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Us' })).toBeVisible();
 	await page.getByRole('button', { name: 'Make a join link' }).click();
-	const link = await page.getByLabel('Join link').inputValue();
+	const link = await page.getByLabel('Join link', { exact: true }).inputValue();
 	expect(link).toMatch(/\/join#[\w-]{43}$/);
 	expect(await wide(page)).toBeLessThanOrEqual(390);
 
@@ -85,8 +85,8 @@ test('a crew: make it, invite, join signed out, and rate without influence', asy
 	await open(page, '/crew');
 	await expect(page.getByRole('list', { name: 'Members' }).getByRole('listitem')).toHaveText(['Ann · you']);
 	await page.getByRole('button', { name: 'Make a join link' }).click();
-	await page.getByRole('button', { name: 'Withdraw' }).click();
-	await expect(page.getByText('unused link')).toBeHidden();
+	await page.getByRole('button', { name: 'Withdraw join link' }).click();
+	await expect(page.getByRole('list', { name: 'Open invites' })).toBeHidden();
 	await context.close();
 });
 
