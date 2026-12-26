@@ -15,4 +15,5 @@
 <style>
 	.stars { display: flex; }
 	button { font-size: 1.6rem; color: var(--star); }
+	@media (max-width: 389px) { button { width: 38px; min-width: 0; } } /* with Clear and two buttons on their line */
 </style>

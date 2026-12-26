@@ -466,3 +466,28 @@ test('back and home: with their words on a computer, icons alone on a phone', as
 		}
 	}
 });
+
+// Docver sxsw-web, changes/rating-in-reach.md: T-60.
+test('on a narrow phone the star line has room for all of it, and the clips for theirs', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 740 });
+	await cards(page, music);
+	await page.getByRole('button', { name: 'Move on after rating' }).click(); // off: the card stays
+	await page.getByRole('button', { name: '4 stars' }).click();
+	const line = ['1 star', '5 stars', 'Clear', 'Move on after rating', 'Note'];
+	let right = 0;
+	let y = 0;
+	for (const n of line) {
+		const box = (await page.getByRole('button', { name: n, exact: true }).boundingBox())!;
+		expect(box.x, n).toBeGreaterThanOrEqual(right - 0.5); // none over another
+		right = box.x + box.width;
+		const middle = box.y + box.height / 2;
+		if (y) expect(Math.abs(middle - y), n).toBeLessThan(3); // on one line
+		y = middle;
+	}
+	expect(right).toBeLessThanOrEqual(360);
+	expect((await page.getByRole('group', { name: 'Videos' }).boundingBox())!.width).toBeGreaterThan(160);
+	await page.screenshot({ path: `${process.env.SHOTS ?? test.info().outputDir}/a.png` });
+	await cards(page, { year: 2027, mode: 'films', filter: {} });
+	await expect(page.getByRole('button', { name: 'Move on after rating' })).toBeVisible();
+	await page.screenshot({ path: `${process.env.SHOTS ?? test.info().outputDir}/b.png` });
+});

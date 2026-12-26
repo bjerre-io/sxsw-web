@@ -455,9 +455,8 @@
 <svelte:head><title>{item.name}</title></svelte:head>
 <svelte:window onkeydown={key} onpagehide={flushNote} />
 
-{#snippet auto()}
-	{#if mode.mode === 'music'}<button class="auto" aria-pressed={through} aria-label="Move on when the video ends" title="Move on when the video ends: {through ? 'on' : 'off'}" onclick={() => setThrough(!through)}><Icon name="through" /></button>{/if}
-	<button class="auto" aria-pressed={advance} aria-label="Move on after rating" title="Move on after rating: {advance ? 'on' : 'off'}" onclick={() => setAdvance(!advance)}><Icon name="onward" /></button>
+{#snippet playThrough()}
+	<button class="auto" aria-pressed={through} aria-label="Move on when the video ends" title="Move on when the video ends: {through ? 'on' : 'off'}" onclick={() => setThrough(!through)}><Icon name="through" /></button>
 {/snippet}
 {#snippet listen()}
 	<button class="chip" disabled={starting} onclick={lead}>{together.session ? 'Play this for all' : 'Listen together'}</button>
@@ -474,8 +473,8 @@
 	<main bind:this={scroller} ontouchstart={touchStart} ontouchmove={touchMove} ontouchend={touchEnd} ontouchcancel={() => ((from = null), (shift = 0))} style:transform={shift ? `translateX(${shift}px)` : undefined}>
 		{#if card}
 			{#key card.id}
-				{#if goesOn && !playing}<div class="row settings">{@render auto()}</div>{/if}
-				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}{#if silent}<div class="elsewhere"><Scene /><p class="row"><span class="grow">It plays in the room.</span><button onclick={() => ((hearHere = true), (hushed = null))}>Play here</button></p></div>{:else}<Player act={card.id} videos={(card as Artist).videos} name={card.name} {follower} {behind} over={(is) => (over = is)} extra={goesOn ? auto : undefined} />{/if}{:else}<div class="top quiet"><Scene /></div>{/if}<Services act={card as Artist} />{/if}
+				{#if goesOn && silentCard}<div class="row settings">{@render playThrough()}</div>{/if}
+				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}{#if silent}<div class="elsewhere"><Scene /><p class="row"><span class="grow">It plays in the room.</span><button onclick={() => ((hearHere = true), (hushed = null))}>Play here</button></p></div>{:else}<Player act={card.id} videos={(card as Artist).videos} name={card.name} {follower} {behind} over={(is) => (over = is)} extra={goesOn ? playThrough : undefined} />{/if}{:else}<div class="top quiet"><Scene /></div>{/if}<Services act={card as Artist} />{/if}
 				<div class="facts"><Facts mode={mode.mode} {card} {items} {go} {other} deeper={mode.mode === 'music' ? `/act/${card.id}?from=${encodeURIComponent(address(index, item))}` : null} here={address(index, item)} more={several && !follow && together.session !== undefined && !leading ? listen : undefined} /></div>
 			{/key}
 		{:else}
@@ -507,7 +506,8 @@
 		<div class="row given">
 			<div class="grow"><Stars {rating} give={star} /></div>
 			{#if rating}<button class="plain small muted" onclick={clear}>Clear</button>{/if}
-			<button class={['toggle', rating?.note && 'has']} aria-expanded={open} onclick={() => (open ? close() : more())}><Icon name="note" /> Note</button>
+			{#if goesOn}<button class="auto" aria-pressed={advance} aria-label="Move on after rating" title="Move on after rating: {advance ? 'on' : 'off'}" onclick={() => setAdvance(!advance)}><Icon name="onward" /></button>{/if}
+			<button class={['toggle', rating?.note && 'has']} aria-label="Note" title="Note" aria-expanded={open} onclick={() => (open ? close() : more())}><Icon name="note" /><span class="word">Note</span></button>
 		</div>
 		<RatingBar {rating} choose={triage} />
 		{#if alone}{@render alone()}{:else if !follow || together.session?.tv}<div class="moves">
@@ -531,6 +531,7 @@
 	.moves { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
 	.given { gap: 0.3rem; }
 	.toggle { padding: 0.2rem 0.8rem; font-size: 0.9rem; }
+	@media (max-width: 500px) { .toggle { padding: 0.2rem 0.7rem; } .word { display: none; } } /* the line has no more room */
 	.toggle.has { color: var(--accent); border-color: currentColor; font-weight: 700; }
 	.settings { justify-content: flex-end; padding: 0.4rem 0.9rem 0; }
 	.auto { flex: none; padding: 0.2rem 0.7rem; font-size: 0.9rem; }

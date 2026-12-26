@@ -100,8 +100,5 @@ test('home is at the top right of every page', async ({ page }) => {
 		const box = (await home.boundingBox())!;
 		expect(box.x + box.width, path).toBeGreaterThan(370);
 		expect(box.y, path).toBeLessThan(20);
-		if (path === '/showcases') await page.screenshot({ path: `${process.env.SHOTS ?? test.info().outputDir}/a.png` });
-		if (path === `/l/${id}`) await page.screenshot({ path: `${process.env.SHOTS ?? test.info().outputDir}/b.png` });
-		if (path === '/explore') await page.screenshot({ path: `${process.env.SHOTS ?? test.info().outputDir}/c.png` });
 	}
 });
