@@ -25,8 +25,12 @@
 	const maybes = $derived(data.finds.reduce((n, f) => n + f.maybe, 0));
 	const howMany = (m: (typeof MODES)[number]) => {
 		const n = data.counts[m.mode];
+		const r = rated(m);
+		if (n && r) return r === n ? `all ${n} rated` : `${r} of ${n} rated`;
 		return n ? `${n} ${n === 1 ? m.one : m.many}` : 'none yet';
 	};
+	/** Not more than there are: one that was rated may have left the lineup. */
+	const rated = (m: (typeof MODES)[number]) => Math.min(data.counts[m.mode], data.finds.find((f) => f.mode === m.mode)?.rated ?? 0);
 	const some = (n: number, one: string) => (n ? `${n} ${n === 1 ? one : one + 's'}` : null);
 	const found = $derived(data.finds.find((f) => f.must + f.maybe)?.mode ?? 'music');
 
@@ -34,11 +38,12 @@
 	const rest = $derived(data.lists.filter((l) => l !== current));
 </script>
 
-{#snippet tile(name: keyof typeof COLOURS, label: string, sub: string, href: string)}
+{#snippet tile(name: keyof typeof COLOURS, label: string, sub: string, href: string, done?: { of: number; rated: number })}
 	<a class="tile" {href} style:--c={COLOURS[name][0]}>
 		<Activity {name} />
 		<strong>{label}</strong>
 		<span class="muted small">{sub}</span>
+		{#if done?.of}<progress max={done.of} value={done.rated} aria-hidden="true"></progress>{/if}
 	</a>
 {/snippet}
 
@@ -57,7 +62,7 @@
 	<nav aria-label="What to do">
 		<div class="tiles">
 			{#each MODES as m (m.mode)}
-				{@render tile(m.mode, m.label, howMany(m), `/explore?mode=${m.mode}&year=${data.year}`)}
+				{@render tile(m.mode, m.label, howMany(m), `/explore?mode=${m.mode}&year=${data.year}`, { of: data.counts[m.mode], rated: rated(m) })}
 			{/each}
 		</div>
 		<div class="tiles">
@@ -115,6 +120,7 @@
 		background: color-mix(in srgb, var(--c) 13%, var(--bg)); border-color: color-mix(in srgb, var(--c) 45%, var(--bg));
 	}
 	.tile strong { margin-top: 0.4rem; }
+	.tile progress { width: 84%; margin-top: 0.35rem; align-self: end; }
 	.tile :global(svg) { transition: transform 0.15s; }
 	.tile:active :global(svg) { transform: scale(0.94); }
 	.current { padding: 0.8rem 0.9rem 0.3rem; border-radius: 18px; border: 1px solid var(--line); background: var(--bg2); background: color-mix(in srgb, var(--c) 13%, var(--bg)); border-color: color-mix(in srgb, var(--c) 45%, var(--bg)); display: grid; gap: 0.5rem; }

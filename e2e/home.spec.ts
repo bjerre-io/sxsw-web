@@ -91,3 +91,23 @@ test('join by pasting a link, then listen together from the crew page', async ({
 	await expect(page.getByRole('list', { name: 'Start with' })).toBeVisible();
 	await ben.context().close();
 });
+
+// Docver sxsw-web, changes/progress-on-tiles.md: T-61.
+test('the tiles say how much is rated', async ({ page }) => {
+	await signIn(page);
+	const tile = (name: string) => page.getByRole('navigation', { name: 'What to do' }).getByRole('link', { name });
+	await expect(tile('Music')).toContainText('14 acts');
+	await expect(tile('Music').locator('progress')).toHaveJSProperty('value', 0);
+
+	const { items: acts } = await api(page, 'GET', '/items?year=2027&mode=music');
+	const { items: films } = await api(page, 'GET', '/items?year=2027&mode=films');
+	for (const [i, triage] of ['must', 'maybe', 'skip', null].entries()) await api(page, 'PUT', `/me/ratings/artist/${acts[i].id}`, { triage, stars: 4, note: null });
+	for (const f of films) await api(page, 'PUT', `/me/ratings/film/${f.id}`, { triage: 'skip', stars: null, note: null });
+	await open(page, '/');
+	await expect(tile('Music')).toContainText('3 of 14 rated'); // stars alone don't count
+	await expect(tile('Music').locator('progress')).toHaveJSProperty('value', 3);
+	await expect(tile('Films')).toContainText('all 2 rated');
+	await expect(tile('Speakers')).toContainText('2 speakers');
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await page.setViewportSize({ width: 360, height: 740 });
+});

@@ -486,8 +486,6 @@ test('on a narrow phone the star line has room for all of it, and the clips for 
 	}
 	expect(right).toBeLessThanOrEqual(360);
 	expect((await page.getByRole('group', { name: 'Videos' }).boundingBox())!.width).toBeGreaterThan(160);
-	await page.screenshot({ path: `${process.env.SHOTS ?? test.info().outputDir}/a.png` });
 	await cards(page, { year: 2027, mode: 'films', filter: {} });
 	await expect(page.getByRole('button', { name: 'Move on after rating' })).toBeVisible();
-	await page.screenshot({ path: `${process.env.SHOTS ?? test.info().outputDir}/b.png` });
 });

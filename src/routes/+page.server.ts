@@ -18,12 +18,12 @@ export const load: PageServerLoad = async (event) => {
 	const year = years[0] ?? new Date().getFullYear();
 	const [facets, { ratings }, [{ lists }, { crew }, invites]] = await Promise.all([
 		Promise.all(MODES.map((m) => get<Facets>(event, `/facets?year=${year}&mode=${m.mode}`))),
-		get<{ ratings: { kind: Kind; triage: Triage }[] }>(event, `/me/ratings?year=${year}`),
+		get<{ ratings: { kind: Kind; triage: Triage | null }[] }>(event, `/me/ratings?year=${year}`),
 		mine
 	]);
 	const finds = MODES.map((m) => {
 		const of = (t: Triage) => ratings.filter((r) => r.kind === m.kind && r.triage === t).length;
-		return { mode: m.mode, must: of('must'), maybe: of('maybe') };
+		return { mode: m.mode, must: of('must'), maybe: of('maybe'), rated: of('must') + of('maybe') + of('skip') };
 	});
 	return {
 		year,
