@@ -44,6 +44,7 @@
 			now = page(s, card);
 		} catch (e) {
 			problem = e instanceof Error ? e.message : String(e); // tried again at the next turn
+			if (loading === key) together.soon();
 		}
 		if (loading === key) loading = '';
 	}

@@ -27,13 +27,20 @@ get() { node -p "JSON.parse(require('fs').readFileSync('$tmp/dev.json')).$1"; }
 export SXSW_DEV=1 DEV_API="$(get api)" DEV_ISSUER="$(get issuer)" DEV_PUBLIC_URL="http://localhost:$port"
 export OIDC_CLIENT_SECRET=dev SESSION_KEY="$(head -c 32 /dev/urandom | base64)"
 export CONTROL="$(get control)" BASE_URL="$DEV_PUBLIC_URL"
+# sxsw-live, found by the app in a folder of this run's own.
+export CLOUDFLARE_DEV_REGISTRY_PATH="$tmp/workers"
+npx vite build live >"$tmp/live.log" 2>&1 || { cat "$tmp/live.log"; exit 1; }
+node node_modules/vite/bin/vite.js preview live --port "$((port + 1000))" --strictPort >>"$tmp/live.log" 2>&1 &
+pids+=($!)
 npx vite build >"$tmp/build.log" 2>&1 || { cat "$tmp/build.log"; exit 1; }
 node node_modules/vite/bin/vite.js preview --port "$port" --strictPort >"$tmp/web.log" 2>&1 &
 pids+=($!)
 for _ in $(seq 100); do curl -s -o /dev/null "$BASE_URL/robots.txt" && break; sleep 0.2; done
+for _ in $(seq 100); do [ -e "$tmp/workers/sxsw-live" ] && break; sleep 0.2; done
+[ -e "$tmp/workers/sxsw-live" ] || { cat "$tmp/live.log"; exit 1; }
 
 if [ "${1:-}" = --serve ]; then
 	echo "$BASE_URL (API $DEV_API)"
 	wait
 fi
-npx playwright test "$@" || { rc=$?; echo "--- web"; tail -20 "$tmp/web.log"; echo "--- api"; grep -v listening "$tmp/api.log" | tail -20; exit $rc; }
+npx playwright test "$@" || { rc=$?; echo "--- web"; tail -20 "$tmp/web.log"; echo "--- live"; tail -20 "$tmp/live.log"; echo "--- api"; grep -v listening "$tmp/api.log" | tail -20; exit $rc; }

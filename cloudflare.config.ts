@@ -35,6 +35,8 @@ export default defineConfig({
 			...(dev
 				? { API_DIRECT: bindings.text(process.env.DEV_API!) }
 				: { API: bindings.worker({ worker: "api-auth" }) }),
+			// live/: deployed first, by `npm run deploy:live`.
+			ROOM: bindings.durableObject({ worker: "sxsw-live", exportName: "Room" }),
 			ASSETS: bindings.assets(),
 		},
 	},

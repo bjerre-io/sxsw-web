@@ -1,5 +1,7 @@
 import type { RequestHandler } from './$types';
 import { apiRaw, enc } from '#lib/server/api.js';
+import { waitUntil } from '#lib/server/env.js';
+import { concerns, quietly, roomOf } from '#lib/server/live.js';
 
 // The browser's way to the sxsw service (cards, ratings, list changes): same-origin
 // requests only, forwarded with the session's token. The service decides what is allowed.
@@ -7,7 +9,7 @@ const FORWARD = ['content-type'];
 const BACK = ['content-type'];
 
 const proxy: RequestHandler = async (event) => {
-	const { request, url, params } = event;
+	const { request, url, params, locals } = event;
 	const site = request.headers.get('sec-fetch-site');
 	const origin = request.headers.get('origin');
 	if ((site && site !== 'same-origin') || (request.method !== 'GET' && origin !== url.origin)) {
@@ -22,7 +24,13 @@ const proxy: RequestHandler = async (event) => {
 	}
 	const init: RequestInit = { method: request.method, headers };
 	if (request.method !== 'GET' && request.method !== 'HEAD') init.body = await request.arrayBuffer();
+	// Who leaves the crew has none to look up afterwards.
+	const old = request.method === 'DELETE' && params.path === 'v1/me/crew' ? await quietly(() => roomOf(event)) : null;
 	const r = await apiRaw(event, '/' + enc(params.path.slice(3)) + url.search, init);
+	// The crew's other phones hear of it, and the person doesn't wait for that.
+	const what = concerns(request.method, params.path);
+	if (r.ok && old) waitUntil(quietly(() => old.left(encodeURIComponent(locals.user!.sub))));
+	else if (r.ok && what) waitUntil(quietly(async () => (await roomOf(event))?.changed(what)));
 	const out = new Headers({ 'cache-control': 'private, no-store' });
 	for (const h of BACK) {
 		const v = r.headers.get(h);

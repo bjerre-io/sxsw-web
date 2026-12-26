@@ -168,6 +168,11 @@ class Remote {
 		this.#look();
 	}
 
+	/** Another phone may have told the TV something: asks at once. */
+	glance() {
+		if (this.shared && !this.#asking) this.#look(0);
+	}
+
 	/** Asks what is on every few seconds, while the page is in sight. */
 	#look(ms = 3000) {
 		clearTimeout(this.#timer);

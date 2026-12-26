@@ -50,10 +50,15 @@ npm run e2e -- --serve    # only serve the app, to try things by hand
 
 `npm run e2e` starts sxsw-mcp's dev server: the real API on a throwaway PostgreSQL with
 made-up data, and a stand-in for sign-in where you pick who you are. It then builds the
-app against it. `CHROMIUM=<path>` names the browser if Playwright's own isn't installed.
+app against it, next to `sxsw-live`. `CHROMIUM=<path>` names the browser if Playwright's own isn't installed.
 CI runs the types, the unit tests and a build.
 
 ## Deploying
 From a signed-in machine: `npm run deploy` (`cf deploy`). The Worker needs the secrets
 `OIDC_CLIENT_SECRET` (of the client `sxsw-web`) and `SESSION_KEY` (32 random bytes,
 base64); changing `SESSION_KEY` signs everybody out.
+
+A second small Worker, `sxsw-live` (`live/`), tells a crew's phones at once when something
+changed. It has no address and no secrets. The app's Worker is bound to it, so it goes first:
+`npm run deploy:live`, then `npm run deploy`. When it is away, phones ask every few seconds
+instead.

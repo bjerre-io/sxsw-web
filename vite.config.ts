@@ -11,7 +11,8 @@ export default defineConfig({
 			compilerOptions: {
 				runes: ({ filename }) => (filename.split(/[/\\]/).includes('node_modules') ? undefined : true)
 			},
-			adapter: adapter(),
+			// Test runs side by side would want the same port for a debugger.
+			adapter: adapter(process.env.SXSW_DEV === '1' ? { inspectorPort: false } : {}),
 			// Registered by the root layout, in production builds only.
 			serviceWorker: { register: false },
 			// Scripts of this app only (SvelteKit adds nonces for its own inline one). The

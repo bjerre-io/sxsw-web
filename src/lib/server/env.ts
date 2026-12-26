@@ -1,6 +1,14 @@
 // The Worker's bindings and variables (cloudflare.config.ts; secrets set with cf).
 import { env as cf } from 'cloudflare:workers';
 import type { Fetcher } from '@cloudflare/workers-types';
+export { waitUntil } from 'cloudflare:workers';
+
+/** The crew's room in sxsw-live (live/index.ts). */
+export interface Room {
+	fetch(url: string, init: { headers: Record<string, string> }): Promise<Response & { webSocket?: unknown }>;
+	changed(what: string): Promise<void>;
+	left(person: string): Promise<void>;
+}
 
 export interface AppEnv {
 	ISSUER: string;
@@ -11,6 +19,8 @@ export interface AppEnv {
 	PUBLIC_URL: string;
 	READ_GROUP: string;
 	WRITE_GROUP: string;
+	/** Without it phones only ask. */
+	ROOM?: { getByName(name: string): Room };
 	API?: Fetcher; // service binding to api-auth (production)
 	/** Development and tests only: call the sxsw service directly with plain fetch. */
 	API_DIRECT?: string;

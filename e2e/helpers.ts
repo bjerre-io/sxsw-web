@@ -8,11 +8,15 @@ const who = () => test.info().parallelIndex;
 
 /** Every test starts without lists and ratings, and without YouTube: its player and
  * pictures are answered here, so the tests need no network. */
-export const test = base.extend<{ fresh: void }>({
+export const test = base.extend<{ fresh: void; live: boolean }>({
+	/** false: phones can't connect to the crew's room, and ask as they do without it. */
+	live: [true, { option: true }],
 	fresh: [
-		async ({ context }, use) => {
+		async ({ context, live }, use) => {
+			connects = live;
 			await fetch(`${control}/reset?who=${who()}`, { method: 'POST' });
 			await noYouTube(context);
+			if (!live) await noLive(context);
 			// Nothing the app writes may be what its own content security policy refuses.
 			const refused: string[] = [];
 			context.on('console', (m) => m.text().includes('Content Security Policy') && refused.push(m.text()));
@@ -23,6 +27,9 @@ export const test = base.extend<{ fresh: void }>({
 	]
 });
 export { expect };
+let connects = true; // of the test that runs
+
+const noLive = (context: import('@playwright/test').BrowserContext) => context.routeWebSocket(/\/live$/, (ws) => ws.close());
 
 /** A player that reports as YouTube's does: it plays silently, and pauses when the sound
  * of a "pop…" video is turned on, as where a browser doesn't allow that. A test can set
@@ -80,6 +87,7 @@ export async function open(page: Page, path: string) {
 export async function other(browser: Browser, person: 'Ben' | 'Kim', path = '/') {
 	const context = await browser.newContext();
 	await noYouTube(context);
+	if (!connects) await noLive(context);
 	const page = await context.newPage();
 	await signIn(page, person, path);
 	return page;

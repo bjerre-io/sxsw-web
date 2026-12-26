@@ -1,10 +1,14 @@
 // What the crew listens to together: asked for again and again while the page is in sight,
-// and moved by the member who leads (docver sxsw-web changes/listen-together.md).
+// and moved by the member who leads (docver sxsw-web changes/listen-together.md). While the
+// crew's room says when something changed, it asks then, and seldom otherwise (changes/live.md).
 import { ApiError, call } from './client.js';
+import { Live } from './live.js';
+import { remote } from './remote.svelte.js';
 import type { Mode, Session } from './types.js';
 
 const PATH = '/me/crew/session';
 const PATIENCE = { timeout: 8000 }; // asked again rather than waited for
+const SELDOM = 30_000; // for what the room isn't told: Claude's tools, a session that runs out
 export interface Place {
 	year: number;
 	mode: Mode;
@@ -32,6 +36,12 @@ export class Together {
 	#moving: Promise<void> | null = null;
 	#wake: (() => void) | undefined; // ends the wait before a move is sent again
 	#first: (() => void) | undefined;
+	#asks = 0;
+	#latest = 0; // the last ask that has its answer: one asked before it says nothing new
+	#live = new Live(
+		(what) => (what === 'tv' ? remote.glance() : this.ask()),
+		() => this.ask()
+	);
 
 	constructor(every: () => number, session?: Session | null) {
 		this.#every = every;
@@ -45,35 +55,51 @@ export class Together {
 		this.#first = first;
 		const seen = () => {
 			clearTimeout(this.#timer);
-			if (!document.hidden) this.ask();
+			if (document.hidden) return this.#live.stop();
+			this.#live.start();
+			this.ask();
 		};
 		document.addEventListener('visibilitychange', seen);
+		if (!document.hidden) this.#live.start();
 		this.ask();
 		return () => {
 			this.#on = false;
+			this.#live.stop();
 			this.#wake?.();
 			clearTimeout(this.#timer);
 			document.removeEventListener('visibilitychange', seen);
 		};
 	}
 
+	/** Asks as soon as it would without the room: something failed, and is tried again when the answer comes. */
+	soon() {
+		clearTimeout(this.#timer);
+		if (this.#on && !document.hidden) this.#timer = setTimeout(() => this.ask(), this.#every());
+	}
+
 	async ask(): Promise<void> {
 		clearTimeout(this.#timer);
 		const turn = this.#turn;
+		const n = ++this.#asks;
+		let sure = false;
 		try {
 			const { session } = await call<{ session: Session | null }>('GET', PATH, undefined, PATIENCE);
+			if (n < this.#latest) return;
+			this.#latest = n;
 			this.lost = 0;
-			if (turn === this.#turn && !this.#changing) {
+			sure = turn === this.#turn && !this.#changing;
+			if (sure) {
 				this.#heard(session);
 				const first = this.#on ? this.#first : undefined;
 				this.#first = undefined;
 				first?.();
 			}
 		} catch {
+			if (n < this.#latest) return;
 			this.lost++;
 		}
 		clearTimeout(this.#timer); // another one may have been asked meanwhile
-		if (this.#on && !document.hidden) this.#timer = setTimeout(() => this.ask(), this.#every());
+		if (this.#on && !document.hidden) this.#timer = setTimeout(() => this.ask(), sure && this.#live.up ? Math.max(SELDOM, this.#every()) : this.#every());
 	}
 
 	#heard(session: Session | null) {
@@ -138,7 +164,7 @@ export class Together {
 	async onTV(tv: Session['tv']): Promise<void> {
 		if (!this.session) return;
 		this.session = { ...this.session, tv };
-		await this.#change('PUT', `${PATH}/tv`, { tv_id: tv?.id ?? null }).catch(() => {});
+		await this.#change('PUT', `${PATH}/tv`, { tv_id: tv?.id ?? null }).catch(() => this.soon());
 	}
 
 	/** Goes to the previous or next one from the item in sight, for everybody. moved hears of it

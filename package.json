@@ -11,12 +11,14 @@
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p live",
 		"test": "vitest run",
 		"e2e": "e2e/run.sh",
+		"deploy:live": "test -z \"$SXSW_DEV\" && vite build live && cd live && cf deploy --prebuilt",
 		"deploy": "test -z \"$SXSW_DEV\" && vite build && cf deploy"
 	},
 	"devDependencies": {
+		"@cloudflare/vite-plugin": "^2.2.3",
 		"@cloudflare/workers-types": "^5.20261217.1",
 		"@playwright/test": "^1.66.1",
 		"@sveltejs/adapter-cloudflare": "^10.0.1",

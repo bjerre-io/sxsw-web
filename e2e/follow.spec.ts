@@ -10,6 +10,8 @@ const rate = (page: Page, name: string) => page.getByRole('group', { name: 'Rati
 
 // Phones that ask each other's news every few seconds, for several steps.
 test.describe.configure({ timeout: 60_000 });
+// As without a connection to the crew's room (live.spec.ts is about it): this has to do alone.
+test.use({ live: false });
 
 test('a follower comes along, silent, and nobody is influenced', async ({ page, browser }) => {
 	await signIn(page);
