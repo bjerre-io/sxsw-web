@@ -35,9 +35,9 @@
 
 <main class="page" aria-busy={busy}>
 	<header class="row top">
-		<Way href={data.from} label="Back" />
+		{#if data.from !== '/'}<Way href={data.from} label="Back" />{/if}
 		<h1 class="grow">{s.name}</h1>
-		{#if data.from !== '/'}<Way />{/if}
+		<Way />
 	</header>
 
 	<div class="facts">

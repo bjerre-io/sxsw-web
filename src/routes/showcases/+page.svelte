@@ -45,8 +45,8 @@
 
 <main class="page" aria-busy={busy}>
 	<header class="row top">
-		<Way />
 		<h1 class="grow">Showcases</h1>
+		<Way />
 	</header>
 
 	<div class="row">

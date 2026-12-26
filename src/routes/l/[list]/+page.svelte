@@ -163,7 +163,6 @@
 
 <main class="page" aria-busy={saving > 0}>
 	<div class="row top">
-		<Way />
 		{#if renaming}
 			<form class="row grow" onsubmit={rename}>
 				<input class="grow" bind:value={newName} maxlength="200" aria-label="Name" {@attach focus} onkeydown={(e) => e.key === 'Escape' && (renaming = false)} />
@@ -173,6 +172,7 @@
 			<h1 class="grow">{name}</h1>
 			<button class="plain" aria-label={what} title={what} onclick={() => ((newName = name), (deleting = false), (renaming = true))}><Icon name="note" /></button>
 		{/if}
+		<Way />
 	</div>
 
 	{#if list.shared && !renaming}

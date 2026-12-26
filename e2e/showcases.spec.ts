@@ -88,3 +88,20 @@ test("the crew's ranking gives nothing away", async ({ page, browser }) => {
 	expect(await ben.getByRole('main').textContent()).toBe(before);
 	await ben.context().close();
 });
+
+// Docver sxsw-web, changes/way-icons.md: T-59.
+test('home is at the top right of every page', async ({ page }) => {
+	await signIn(page);
+	const id = await newList(page);
+	for (const path of ['/showcases', '/explore', '/picks', '/crew', `/l/${id}`, `/l/${id}/1`, '/tv?from=/crew', '/tv']) {
+		await open(page, path);
+		const home = page.getByRole('link', { name: 'Home' });
+		await expect(home).toHaveCount(1);
+		const box = (await home.boundingBox())!;
+		expect(box.x + box.width, path).toBeGreaterThan(370);
+		expect(box.y, path).toBeLessThan(20);
+		if (path === '/showcases') await page.screenshot({ path: `${process.env.SHOTS ?? test.info().outputDir}/a.png` });
+		if (path === `/l/${id}`) await page.screenshot({ path: `${process.env.SHOTS ?? test.info().outputDir}/b.png` });
+		if (path === '/explore') await page.screenshot({ path: `${process.env.SHOTS ?? test.info().outputDir}/c.png` });
+	}
+});

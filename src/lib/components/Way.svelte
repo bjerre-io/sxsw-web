@@ -1,6 +1,6 @@
 <script lang="ts">
-	// A way out in a page's band: back, home or close. The first of a page's band says where
-	// it leads: the armadillo when that is the home page.
+	// A way out in a page's band: back at the left; home, the armadillo, at the right;
+	// or close.
 	import Armadillo from '#lib/components/Armadillo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 

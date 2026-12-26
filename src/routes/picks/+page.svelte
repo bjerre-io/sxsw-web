@@ -77,8 +77,8 @@
 
 <main class="page">
 	<div class="row top">
-		<Way />
 		<h1 class="grow">Finds</h1>
+		<Way />
 	</div>
 
 	<div class="row">

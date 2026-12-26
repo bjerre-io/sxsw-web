@@ -84,9 +84,9 @@
 
 <main class="page">
 	<div class="row top">
-		<Way />
 		<h1 class="grow">Explore</h1>
 		<Activity name={c.mode} size={40} />
+		<Way />
 	</div>
 
 	<section class="filter" aria-label="Choose what to go through">

@@ -102,9 +102,9 @@
 
 <main class="page" aria-busy={busy}>
 	<div class="row top">
-		<Way />
 		<h1 class="grow">Together</h1>
 		<a class="button" href="/crew">{data.crew.name}</a>
+		<Way />
 	</div>
 
 	<div class="row">

@@ -109,8 +109,8 @@
 {:else}
 	<main class="page">
 		<header class="row top">
-			<Way />
 			<h1 class="grow">Listen together</h1>
+			<Way />
 		</header>
 		{#if together.lost >= 3}<p class="skip" role="alert">No connection</p>{/if}
 		<p>Nothing plays for {data.crew.name} right now. It shows here when somebody taps <strong>Listen together</strong> on a card.</p>

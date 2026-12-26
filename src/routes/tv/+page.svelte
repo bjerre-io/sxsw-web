@@ -49,9 +49,9 @@
 
 <main class="page" aria-busy={busy}>
 	<header class="row top">
-		<Way href={data.from} label="Back" />
+		{#if data.from !== '/'}<Way href={data.from} label="Back" />{/if}
 		<h1 class="grow">Play on a TV</h1>
-		{#if data.from !== '/'}<Way />{/if}
+		<Way />
 	</header>
 	{#if error}<p class="skip" role="alert">{error}</p>{/if}
 

@@ -103,8 +103,8 @@
 
 <main class="page" aria-busy={busy}>
 	<div class="row top">
-		<Way />
 		<h1 class="grow">{crew?.name ?? 'Rate together'}</h1>
+		<Way />
 	</div>
 	{#if error}<p class="skip" role="alert">{error}</p>{/if}
 	<Invitations invites={data.invites} />

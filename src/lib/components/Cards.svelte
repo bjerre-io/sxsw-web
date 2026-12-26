@@ -465,10 +465,10 @@
 
 <div class="card">
 	<header class="row top" style:--done={(index + 1) / items.length}>
-		<Way {...back} />
+		{#if back.href !== '/'}<Way {...back} />{/if}
 		<span class="grow cut muted small">{list.name}</span>
 		{#if !follow && !alone}<span class="small count" aria-live="polite">{index + 1} / {items.length}</span>{/if}
-		{#if back.href !== '/'}<Way />{/if}
+		<Way label={back.href === '/' ? back.label : undefined} />
 	</header>
 
 	<main bind:this={scroller} ontouchstart={touchStart} ontouchmove={touchMove} ontouchend={touchEnd} ontouchcancel={() => ((from = null), (shift = 0))} style:transform={shift ? `translateX(${shift}px)` : undefined}>
