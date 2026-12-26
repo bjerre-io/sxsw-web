@@ -212,3 +212,36 @@ test('together: groups, averages, settling, and the plan', async ({ page, browse
 	await expect(ben).toHaveURL(first);
 	await ben.context().close();
 });
+
+// Docver sxsw-web, changes/together-for-few.md: T-62.
+test('who may not listen together rates with the crew, and sees no TV and no sessions', async ({ page, browser }) => {
+	await signIn(page);
+	const lee = await other(browser, 'Lee');
+	const asked: string[] = [];
+	lee.on('request', (r) => /\/live$|crew\/session|me\/tvs/.test(r.url()) && asked.push(r.url()));
+	await crew(page, lee);
+	const id = await newList(page, { year: 2027, mode: 'music', filter: { genre: 'Rock' } });
+	await open(page, `/l/${id}/1`);
+	await page.getByRole('button', { name: 'Listen together' }).click(); // Ann may, and leads
+
+	await open(lee, '/');
+	await expect(lee.getByRole('link', { name: /^Rate together/ })).toHaveAttribute('href', '/together');
+	await expect(lee.getByText('Listen together')).toHaveCount(0);
+	await open(lee, '/crew');
+	await expect(lee.getByRole('link', { name: 'What you think together' })).toBeVisible();
+	await expect(lee.getByRole('region', { name: 'Listen together' })).toHaveCount(0);
+	const own = await newList(lee, { year: 2027, mode: 'music', filter: { genre: 'Rock' } });
+	await open(lee, `/l/${own}/1`);
+	await expect(lee.getByRole('button', { name: /^Sound/ })).toBeVisible();
+	await expect(lee.getByRole('button', { name: 'Play on a TV' })).toHaveCount(0);
+	await expect(lee.getByRole('button', { name: /Listen together|Play this for all/ })).toHaveCount(0);
+	await lee.getByRole('button', { name: 'Must' }).click();
+	await expect(lee.locator('.count')).toHaveText('2 / 3');
+	await open(lee, '/follow');
+	await expect(lee).toHaveURL('/crew');
+	await open(lee, '/tv?from=/together');
+	await expect(lee).toHaveURL(/\/together/);
+	expect(asked).toEqual([]);
+	expect(await api(lee, 'GET', '/me/tvs')).toMatchObject({ error: 'forbidden' });
+	await lee.context().close();
+});

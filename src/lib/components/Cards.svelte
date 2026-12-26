@@ -2,6 +2,7 @@
 	// One at a time: the card, its rating bar, and moving through a list, or through what
 	// the crew rated. Moving stays on this page (the next card is loaded ahead) and only changes the address.
 	import { beforeNavigate, goto, refreshAll } from '$app/navigation';
+	import { page } from '$app/state';
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { call } from '#lib/client.js';
 	import { keep, kept, visit } from '#lib/kept.js';
@@ -151,7 +152,7 @@
 	}
 
 	// --- Listening together: the one who leads takes the others along. ---
-	const several = $derived(!!data.crew && data.crew.members.length > 1);
+	const several = $derived(!!page.data.user?.listens && !!data.crew && data.crew.members.length > 1);
 	const together: Together = untrack(() => follow?.together) ?? new Together(() => (leading ? 2000 : 15000));
 	const leading: boolean = $derived(!follow && !!together.session?.you);
 	const at = (id: number): Place => ({ year: list.year, mode: list.mode, id });

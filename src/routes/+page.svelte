@@ -12,12 +12,13 @@
 	let { data }: PageProps = $props();
 	const others = $derived(data.crew?.members.filter((m) => !m.you).map((m) => m.name) ?? []);
 	const together = new Together(() => 15000);
-	onMount(() => (others.length ? together.watch() : undefined));
+	onMount(() => (others.length && data.user?.listens ? together.watch() : undefined));
 
 	const crew = $derived.by(() => {
 		const s = together.session;
-		if (!data.crew) return { label: 'Start or join a crew', sub: 'Rate and listen together', href: '/crew' };
+		if (!data.crew) return { label: 'Start or join a crew', sub: data.user?.listens ? 'Rate and listen together' : 'Rate together', href: '/crew' };
 		if (!others.length) return { label: 'Invite someone', sub: `to ${data.crew.name}`, href: '/crew' };
+		if (!data.user?.listens) return { label: 'Rate together', sub: `with ${others.join(', ')}`, href: '/together' };
 		if (s && !s.you) return { label: 'Join in', sub: `${s.leader} leads`, href: '/follow' };
 		return { label: 'Listen together', sub: s ? 'You lead' : `with ${others.join(', ')}`, href: '/crew' };
 	});
@@ -57,7 +58,7 @@
 	</header>
 
 	<Invitations invites={data.invites} />
-	<NowPlaying {together} />
+	{#if data.user?.listens}<NowPlaying {together} />{/if}
 
 	<nav aria-label="What to do">
 		<div class="tiles">

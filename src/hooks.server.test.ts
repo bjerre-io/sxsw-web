@@ -8,7 +8,8 @@ const env = vi.hoisted(() => ({
 	OIDC_CLIENT_SECRET: 's',
 	SESSION_KEY: btoa('k'.repeat(32)),
 	READ_GROUP: 'sxsw',
-	WRITE_GROUP: 'sxsw-write'
+	WRITE_GROUP: 'sxsw-write',
+	TOGETHER_GROUP: 'sxsw-together'
 }));
 vi.mock('#lib/server/env.js', () => ({ env }));
 

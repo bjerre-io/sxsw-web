@@ -71,7 +71,7 @@ export async function onTV(off?: boolean) {
 }
 
 /** Opens a page, signing in as the person on the stand-in's page. */
-export async function signIn(page: Page, person: 'Ann' | 'Ben' | 'Kim' | 'Olga' = 'Ann', path = '/') {
+export async function signIn(page: Page, person: 'Ann' | 'Ben' | 'Kim' | 'Lee' | 'Olga' = 'Ann', path = '/') {
 	await page.goto(path);
 	await page.getByRole('link', { name: `${person} ${who()}` }).click();
 	await page.waitForLoadState('networkidle');
@@ -84,7 +84,7 @@ export async function open(page: Page, path: string) {
 }
 
 /** Another person with a browser of their own, signed in. */
-export async function other(browser: Browser, person: 'Ben' | 'Kim', path = '/') {
+export async function other(browser: Browser, person: 'Ben' | 'Kim' | 'Lee', path = '/') {
 	const context = await browser.newContext();
 	await noYouTube(context);
 	if (!connects) await noLive(context);

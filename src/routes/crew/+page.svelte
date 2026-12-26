@@ -16,7 +16,7 @@
 	const crew = $derived(data.crew);
 	const several = $derived(!!crew && crew.members.length > 1);
 	const together = new Together(() => 15000);
-	onMount(() => (several ? together.watch() : undefined));
+	onMount(() => (several && data.user?.listens ? together.watch() : undefined));
 
 	let name = $state('');
 	let as = $state(untrack(() => data.user?.name.split(' ')[0] ?? ''));
@@ -115,7 +115,7 @@
 		</ul>
 		{#if several}
 			<a class="button" href="/together">What you think together</a>
-			<section aria-label="Listen together">
+			{#if data.user?.listens}<section aria-label="Listen together">
 				<h2>Listen together</h2>
 				{#if together.session}
 					<NowPlaying {together} />
@@ -131,7 +131,7 @@
 						<a class="button" href="/explore">Make a list first</a>
 					{/if}
 				{/if}
-			</section>
+			</section>{/if}
 		{/if}
 		<p class="muted small">You each rate on your own. How the others rated something shows once you have rated it too. Notes stay yours unless you share them.</p>
 

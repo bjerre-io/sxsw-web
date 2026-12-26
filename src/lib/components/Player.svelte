@@ -6,6 +6,7 @@
 	// YouTube sometimes stops a video about a minute in: the player goes black and back to
 	// "not started", without an error. Then the card says so and offers a way on.
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import { keep, kept } from '#lib/kept.js';
 	import { remote } from '#lib/remote.svelte.js';
@@ -264,7 +265,7 @@
 				{/if}
 			</div>
 			{#if !tv}
-			<button class="sound" aria-label="Play on a TV" title="Play on a TV" disabled={finding} onclick={() => (follower ? follower.to(false) : toTV())}><Icon name="tv" /></button>
+			{#if page.data.user?.listens}<button class="sound" aria-label="Play on a TV" title="Play on a TV" disabled={finding} onclick={() => (follower ? follower.to(false) : toTV())}><Icon name="tv" /></button>{/if}
 			<button class="sound" aria-pressed={!muted} aria-label="Sound {muted ? 'off' : 'on'}" title="Sound {muted ? 'off' : 'on'}" onclick={toggleSound}><Icon name={muted ? 'muted' : 'sound'} /></button>
 			{/if}
 			{@render extra?.()}

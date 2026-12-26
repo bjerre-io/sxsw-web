@@ -19,6 +19,8 @@ export interface AppEnv {
 	PUBLIC_URL: string;
 	READ_GROUP: string;
 	WRITE_GROUP: string;
+	/** May listen together and play on a TV. */
+	TOGETHER_GROUP: string;
 	/** Without it phones only ask. */
 	ROOM?: { getByName(name: string): Room };
 	API?: Fetcher; // service binding to api-auth (production)

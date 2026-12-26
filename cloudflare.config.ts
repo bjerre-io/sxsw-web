@@ -30,6 +30,7 @@ export default defineConfig({
 			PUBLIC_URL: bindings.text(dev ? process.env.DEV_PUBLIC_URL! : "https://sxsw.bjerre.io"),
 			READ_GROUP: bindings.text("sxsw"),
 			WRITE_GROUP: bindings.text("sxsw-write"),
+			TOGETHER_GROUP: bindings.text("sxsw-together"),
 			OIDC_CLIENT_SECRET: bindings.secret(),
 			SESSION_KEY: bindings.secret(),
 			...(dev
