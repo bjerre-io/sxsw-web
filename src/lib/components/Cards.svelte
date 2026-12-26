@@ -97,6 +97,8 @@
 		clearTimeout(timer);
 		if (to < 0 || to >= items.length || to === index) return;
 		close();
+		over = false;
+		stays = null;
 		shown = items[to].id;
 		show(items[to].id);
 		scroller?.scrollTo(0, 0);
@@ -296,6 +298,7 @@
 		clearTimeout(timer);
 		// With the note open the person isn't done with this one. Nor are the others with what plays for all.
 		if (goesOn && advance && !open && rating?.triage && index < items.length - 1) timer = setTimeout(() => go(index + 1), others?.ratings.some((o) => o.rated && !o.you) ? READ : after);
+		else if (leaves) leave(); // the time starts anew
 	}
 	const goesOn = $derived(!alone && !follow && !leading);
 	function setAdvance(on: boolean) {
@@ -304,8 +307,32 @@
 		keep('advance', on ? '1' : '0');
 	}
 
+	// --- Playing through: on to the next act when the video ends, rated or not. ---
+	let open = $state(false); // the note, below
+	const AFTER = 3000; // time to rate it, or to stay
+	const QUIET = 15000; // for an act without a clip
+	let through = $state(false);
+	let over = $state(false); // what the player says of the clip
+	let stays: number | null = $state(null); // the act the person wants to stay with
+	const silentCard = $derived(mode.mode === 'music' && !!card && !silent && !playing);
+	const leaves = $derived(through && goesOn && (over || silentCard) && !open && stays !== item.id && index < items.length - 1);
+	function leave() {
+		clearTimeout(timer);
+		timer = setTimeout(() => go(index + 1), over ? AFTER : QUIET);
+	}
+	$effect(() => {
+		void item.id;
+		if (!leaves) return;
+		untrack(leave);
+		return () => clearTimeout(timer);
+	});
+	function setThrough(on: boolean) {
+		through = on;
+		stays = null;
+		keep('through', on ? '1' : '0');
+	}
+
 	// --- The note, behind a tap ---
-	let open = $state(false);
 	let note = $state(untrack(() => data.list.items[data.index].rating?.note ?? ''));
 	let noteBox: HTMLTextAreaElement | undefined = $state();
 	let noteTimer: ReturnType<typeof setTimeout> | undefined;
@@ -330,7 +357,7 @@
 		writing = false;
 	}
 	/** Not at once: the tap that left the note box is still meant for this card. */
-	function leaves() {
+	function left() {
 		clearTimeout(leaving);
 		leaving = setTimeout(written, 400);
 	}
@@ -408,6 +435,7 @@
 
 	onMount(() => {
 		advance = kept('advance') !== '0';
+		through = kept('through') === '1';
 		cards.set(item.id, Promise.resolve(data.card));
 		arrived();
 		// The leader may have come here from elsewhere.
@@ -428,6 +456,7 @@
 <svelte:window onkeydown={key} onpagehide={flushNote} />
 
 {#snippet auto()}
+	{#if mode.mode === 'music'}<button class="auto" aria-pressed={through} aria-label="Move on when the video ends" title="Move on when the video ends: {through ? 'on' : 'off'}" onclick={() => setThrough(!through)}><Icon name="through" /></button>{/if}
 	<button class="auto" aria-pressed={advance} aria-label="Move on after rating" title="Move on after rating: {advance ? 'on' : 'off'}" onclick={() => setAdvance(!advance)}><Icon name="onward" /></button>
 {/snippet}
 {#snippet listen()}
@@ -446,7 +475,7 @@
 		{#if card}
 			{#key card.id}
 				{#if goesOn && !playing}<div class="row settings">{@render auto()}</div>{/if}
-				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}{#if silent}<div class="elsewhere"><Scene /><p class="row"><span class="grow">It plays in the room.</span><button onclick={() => ((hearHere = true), (hushed = null))}>Play here</button></p></div>{:else}<Player act={card.id} videos={(card as Artist).videos} name={card.name} {follower} {behind} extra={goesOn ? auto : undefined} />{/if}{:else}<div class="top quiet"><Scene /></div>{/if}<Services act={card as Artist} />{/if}
+				{#if mode.mode === 'music'}{#if tabs((card as Artist).videos).length}{#if silent}<div class="elsewhere"><Scene /><p class="row"><span class="grow">It plays in the room.</span><button onclick={() => ((hearHere = true), (hushed = null))}>Play here</button></p></div>{:else}<Player act={card.id} videos={(card as Artist).videos} name={card.name} {follower} {behind} over={(is) => (over = is)} extra={goesOn ? auto : undefined} />{/if}{:else}<div class="top quiet"><Scene /></div>{/if}<Services act={card as Artist} />{/if}
 				<div class="facts"><Facts mode={mode.mode} {card} {items} {go} {other} deeper={mode.mode === 'music' ? `/act/${card.id}?from=${encodeURIComponent(address(index, item))}` : null} here={address(index, item)} more={several && !follow && together.session !== undefined && !leading ? listen : undefined} /></div>
 			{/key}
 		{:else}
@@ -467,13 +496,14 @@
 		{#if error}<p class="skip small" role="alert">{error}</p>{/if}
 		{#if open}
 			<div class="more" role="group" aria-label="Note">
-				<textarea rows="2" maxlength="2000" placeholder="Note" aria-label="Note" bind:this={noteBox} bind:value={note} oninput={typed} onchange={flushNote} onfocus={writes} onblur={leaves}></textarea>
+				<textarea rows="2" maxlength="2000" placeholder="Note" aria-label="Note" bind:this={noteBox} bind:value={note} oninput={typed} onchange={flushNote} onfocus={writes} onblur={left}></textarea>
 				{#if data.crew}
 					<label class="row small"><input type="checkbox" disabled={!note.trim()} checked={rating?.note_shared ?? false} onchange={(e) => rate(changed(rating, { note: note.trim() || null, note_shared: e.currentTarget.checked }))} /> {data.crew.name} may read the note</label>
 				{/if}
 			</div>
 		{/if}
 		{#if others}<Opinions look={others} />{/if}
+		{#if leaves}<div class="row small upnext"><span class="grow cut" role="status">Next: {items[index + 1].name}</span><button class="chip" onclick={() => (stays = item.id)}>Stay</button></div>{/if}
 		<div class="row given">
 			<div class="grow"><Stars {rating} give={star} /></div>
 			{#if rating}<button class="plain small muted" onclick={clear}>Clear</button>{/if}

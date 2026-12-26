@@ -6,7 +6,7 @@
 	// YouTube sometimes stops a video about a minute in: the player goes black and back to
 	// "not started", without an error. Then the card says so and offers a way on.
 	import { goto } from '$app/navigation';
-	import { onMount, type Snippet } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import { keep, kept } from '#lib/kept.js';
 	import { remote } from '#lib/remote.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -25,8 +25,9 @@
 		chosen = $bindable(null),
 		follower,
 		behind = false,
+		over,
 		extra
-	}: { videos: Video[] | null; act: number; name: string; deep?: boolean; chosen?: string | null; follower?: { here: boolean; to: (here: boolean) => void }; behind?: boolean; /** More for the row of play settings. */ extra?: Snippet } = $props();
+	}: { videos: Video[] | null; act: number; name: string; deep?: boolean; chosen?: string | null; follower?: { here: boolean; to: (here: boolean) => void }; behind?: boolean; /** The clip is over, or won't go on; false: it plays (again). */ over?: (is: boolean) => void; /** More for the row of play settings. */ extra?: Snippet } = $props();
 	const tv = $derived(follower?.here ? null : remote.tv);
 	const all = $derived(tabs(videos, deep));
 	const now = $derived(all.find((t) => t.id === chosen) ?? all[0]);
@@ -72,7 +73,15 @@
 		}
 	}
 
+	let ended = false;
+	function ends(is: boolean) {
+		if (is === ended) return;
+		ended = is;
+		over?.(is);
+	}
+
 	function pick(id: string) {
+		ends(false);
 		chosen = id;
 		if (tv) remote.choose(act, id);
 	}
@@ -86,14 +95,17 @@
 		barred = [...barred, now.id];
 		const next = all.slice(all.indexOf(now) + 1).find((t) => !barred.includes(t.id));
 		if (next) chosen = next.id;
+		else ends(true);
 	}
 	let goingOn: ReturnType<typeof setTimeout> | undefined;
 	function stops() {
 		stopped = true;
+		ends(true);
 		if (deep) goingOn = setTimeout(playOn, 6000); // time to choose otherwise
 	}
 
 	function playAgain() {
+		ends(false);
 		clearTimeout(goingOn);
 		again = { id: now.id, at, times: again.times + 1 };
 		stopped = false;
@@ -121,6 +133,12 @@
 	});
 	$effect(() => {
 		if (tv && deep && remote.now?.state === 'ended' && remote.now.video_id === now?.id) playOn();
+	});
+	$effect(() => {
+		const state = remote.now?.state;
+		if (!tv || (state !== 'ended' && state !== 'playing')) return;
+		const is = state === 'ended' && remote.now?.video_id === now?.id;
+		untrack(() => ends(is));
 	});
 	// The address as it is now: going from card to card changes it without the page's knowledge.
 	const toTVs = () => goto(`/tv?from=${encodeURIComponent(location.pathname + location.search)}`);
@@ -180,7 +198,11 @@
 				stopped = false;
 			} else if (began) stopping ??= setTimeout(stops, 1500); // not a passing state
 		}
-		if (info.playerState === ENDED && began) return playOn();
+		if (info.playerState === ENDED && began) {
+			ends(true);
+			return playOn();
+		}
+		if (info.playerState === PLAYING) ends(false);
 		const justAsked = Date.now() - asked < 1500;
 		if (info.playerState === PLAYING && !began) {
 			began = true;

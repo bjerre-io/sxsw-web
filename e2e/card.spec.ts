@@ -379,3 +379,83 @@ test('Back right after rating goes back, also when the answer takes a while', as
 	await expect(page).toHaveURL(`/l/${id}`);
 	await expect(page.getByRole('list', { name: 'Items' })).toBeVisible();
 });
+
+// Docver sxsw-web, changes/play-through.md: T-57.
+const ends = (page: Page) => page.frames().find((f) => f.url().includes('nocookie'))!.evaluate('state = 0; tell()');
+const plays = (page: Page) => expect.poll(() => page.frames().find((f) => f.url().includes('nocookie'))?.title()).toMatch(/^1 /);
+const through = (page: Page) => page.getByRole('button', { name: 'Move on when the video ends' });
+
+test('playing through: on when the video ends, without a rating', async ({ page }) => {
+	await cards(page, { year: 2027, mode: 'music', filter: { genre: 'Rock' } });
+	await plays(page);
+	await expect(through(page)).toHaveAttribute('aria-pressed', 'false');
+	await ends(page);
+	await page.waitForTimeout(3600);
+	await expect(count(page)).toHaveText('1 / 3'); // off: it stays
+
+	await through(page).click(); // over already: it goes on now
+	await expect(page.getByText('Next: Broken Lanterns')).toBeVisible();
+	await page.screenshot({ path: `${process.env.SHOTS ?? test.info().outputDir}/next.png` });
+	await expect(count(page)).toHaveText('2 / 3', { timeout: 4500 });
+	expect((await api(page, 'GET', '/me/ratings')).ratings).toEqual([]);
+
+	await plays(page);
+	await ends(page);
+	await page.getByRole('button', { name: 'Stay' }).click();
+	await page.waitForTimeout(3600);
+	await expect(count(page)).toHaveText('2 / 3');
+
+	await page.reload();
+	await page.waitForLoadState('networkidle');
+	await expect(through(page)).toHaveAttribute('aria-pressed', 'true'); // kept
+	await plays(page);
+	await ends(page);
+	await page.getByRole('button', { name: 'Note', exact: true }).click();
+	await page.waitForTimeout(3600);
+	await expect(count(page)).toHaveText('2 / 3');
+	await page.getByRole('button', { name: 'Note', exact: true }).click();
+	await expect(count(page)).toHaveText('3 / 3', { timeout: 4500 });
+});
+
+test('playing through: an act without a clip is left after a while, a clip played again is not', async ({ page }) => {
+	await page.clock.install();
+	await cards(page, { year: 2027, mode: 'music', filter: { genre: 'Rock' } });
+	await plays(page);
+	await through(page).click();
+	await ends(page);
+	await expect(page.getByText('Next: Broken Lanterns')).toBeVisible();
+	await page.frames().find((f) => f.url().includes('nocookie'))!.evaluate('state = 1; tell()');
+	await expect(page.getByText('Next: Broken Lanterns')).toBeHidden();
+	await page.clock.runFor(5000);
+	await expect(count(page)).toHaveText('1 / 3');
+
+	await cards(page, music, 3);
+	await expect(name(page)).toHaveText('Cobalt Choir');
+	await expect(page.locator('iframe')).toHaveCount(0);
+	await expect(page.getByRole('status').filter({ hasText: 'Next: ' })).toBeVisible(); // still on
+	await page.clock.runFor(12000);
+	await expect(count(page)).toHaveText('3 / 14');
+	await page.clock.runFor(4000);
+	await expect(count(page)).toHaveText('4 / 14');
+
+	await cards(page, { year: 2027, mode: 'films', filter: {} });
+	await expect(page.getByRole('button', { name: 'Move on after rating' })).toBeVisible();
+	await expect(through(page)).toHaveCount(0);
+});
+
+// Docver sxsw-web, changes/way-icons.md: T-58.
+test('back and home: with their words on a computer, icons alone on a phone', async ({ page }) => {
+	await cards(page, music);
+	const back = page.getByRole('link', { name: 'Back to the list' });
+	const home = page.getByRole('link', { name: 'Home' });
+	for (const [width, height, words] of [[390, 844, false], [844, 390, false], [1280, 800, true]] as const) {
+		await page.setViewportSize({ width, height });
+		await expect(back.getByText('Back')).toBeVisible({ visible: words });
+		await expect(home.getByText('Home')).toBeVisible({ visible: words });
+		for (const b of [back, home]) {
+			const box = (await b.boundingBox())!;
+			expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+			if (!words) expect(box.width).toBeLessThan(50);
+		}
+	}
+});
