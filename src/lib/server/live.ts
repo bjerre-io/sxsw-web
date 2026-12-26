@@ -3,6 +3,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { api } from './api.js';
 import { env, type Room } from './env.js';
+import type { Crew } from '../types.js';
 
 /** What the crew's phones ask for again after a change that worked, if anything. */
 export function concerns(method: string, path: string): 'session' | 'tv' | null {
@@ -11,12 +12,13 @@ export function concerns(method: string, path: string): 'session' | 'tv' | null 
 	return /^v1\/me\/tvs\/[^/]+\/(play|pause|resume)$/.test(path) ? 'tv' : null;
 }
 
-/** The room of the person's crew; null without a crew. */
-export async function roomOf(event: RequestEvent): Promise<Room | null> {
+/** The room of the person's crew, and what the crew calls them; null without a crew. */
+export async function placeOf(event: RequestEvent): Promise<{ room: Room; name: string } | null> {
 	if (!env.ROOM) return null;
-	const { crew } = await api<{ crew: { id: number } | null }>(event, '/me/crew');
-	return crew && env.ROOM.getByName(String(crew.id));
+	const { crew } = await api<{ crew: (Crew & { id: number }) | null }>(event, '/me/crew');
+	return crew && { room: env.ROOM.getByName(String(crew.id)), name: crew.members.find((m) => m.you)?.name ?? '' };
 }
+export const roomOf = async (event: RequestEvent) => (await placeOf(event))?.room;
 
 /** Runs what tells a room; that it failed is only logged. */
 export async function quietly<T>(tell: () => Promise<T>): Promise<T | null> {

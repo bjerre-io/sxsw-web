@@ -17,6 +17,7 @@ class Socket {
 const last = () => Socket.all.at(-1)!;
 const heard = vi.fn();
 const turned = vi.fn();
+const here = vi.fn();
 let live: Live;
 
 beforeEach(() => {
@@ -27,7 +28,7 @@ beforeEach(() => {
 	turned.mockClear();
 	vi.stubGlobal('WebSocket', Socket);
 	vi.stubGlobal('location', { origin: 'https://app.example' });
-	live = new Live(heard, turned);
+	live = new Live(heard, turned, here);
 	live.start();
 });
 afterEach(() => {
@@ -46,7 +47,9 @@ test('it says when it is up and what changed, and minds nothing else', () => {
 	last().onmessage!({ data: '{"changed":"session"}' });
 	last().onmessage!({ data: 'pong' });
 	last().onmessage!({ data: 'what?' });
+	last().onmessage!({ data: '{"here":["Ann"]}' });
 	expect(heard.mock.calls).toEqual([['session']]);
+	expect(here.mock.calls).toEqual([[['Ann']]]);
 });
 
 test('no answer to a ping: it is down, and connected again', () => {

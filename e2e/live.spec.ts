@@ -19,7 +19,7 @@ function listen(page: Page) {
 		if (!ws.url().endsWith('/live')) return;
 		at.open++;
 		ws.on('close', () => at.open--);
-		ws.on('framereceived', (f) => void at.heard.push(String(f.payload)));
+		ws.on('framereceived', (f) => void (String(f.payload).startsWith('{"here"') || at.heard.push(String(f.payload))));
 	});
 	page.on('request', (r) => r.method() === 'GET' && r.url().endsWith('/me/crew/session') && at.asked++);
 	return at;
@@ -123,11 +123,12 @@ test('who may connect, and who hears nothing', async ({ page, browser }) => {
 		const cookies = p ? await p.context().cookies(base) : [];
 		const headers = { origin, cookie: cookies.map((c) => `${c.name}=${c.value}`).join('; ') };
 		const heard: string[] = [];
+		const here: string[] = [];
 		// Node's WebSocket takes headers, which a browser's doesn't.
 		const ws = new (WebSocket as any)(base.replace(/^http/, 'ws') + '/live', { headers }) as WebSocket;
-		ws.onmessage = (e) => heard.push(String(e.data));
+		ws.onmessage = (e) => (String(e.data).startsWith('{"here"') ? here : heard).push(String(e.data));
 		const ok = await new Promise((done) => ((ws.onopen = () => done(true)), (ws.onerror = () => done(false))));
-		return ok ? { ws, heard } : null;
+		return ok ? { ws, heard, here } : null;
 	};
 	expect(await connect(null)).toBeNull();
 	expect(await connect(page)).toBeNull(); // no crew yet
@@ -136,6 +137,8 @@ test('who may connect, and who hears nothing', async ({ page, browser }) => {
 	await api(kim, 'POST', '/me/crew', { name: 'Other', as: 'Kim' });
 	const [a, b, k] = [(await connect(page))!, (await connect(ben))!, (await connect(kim))!];
 
+	await expect.poll(() => a.here.at(-1)).toBe('{"here":["Ann","Ben"]}');
+	await expect.poll(() => k.here).toEqual(['{"here":["Kim"]}']);
 	const { items } = await api(page, 'GET', '/items?year=2027&mode=music');
 	const rate = () => api(page, 'PUT', `/me/ratings/artist/${items[0].id}`, { triage: 'must', stars: null, note: null });
 	await rate();
@@ -148,6 +151,7 @@ test('who may connect, and who hears nothing', async ({ page, browser }) => {
 	await expect.poll(() => b.heard.at(-1)).toBe('{"changed":"connection"}');
 	expect(await connect(ben)).toBeNull();
 	await expect.poll(() => a.heard.length).toBe(2);
+	await expect.poll(() => a.here.at(-1)).toBe('{"here":["Ann"]}');
 	await rate();
 	await expect.poll(() => a.heard.length).toBe(3);
 	expect(b.heard).toHaveLength(2);
@@ -156,4 +160,22 @@ test('who may connect, and who hears nothing', async ({ page, browser }) => {
 	for (const x of [a, k]) x.ws.close();
 	await ben.context().close();
 	await kim.context().close();
+});
+
+test('who is here: each once, also with two phones, and gone when both are', async ({ page, browser }) => {
+	await signIn(page);
+	const ben = await other(browser, 'Ben');
+	await two(page, ben);
+	await expect(line(page)).toContainText('Here: Ann, Ben');
+	await expect(strip(ben)).toContainText('Here: Ann, Ben');
+	const second = await ben.context().newPage();
+	await open(second, '/follow');
+	await expect(strip(second)).toContainText('Here: Ann, Ben');
+	await expect(line(page)).toContainText(/Here: Ann, Ben End$/);
+	await second.close();
+	await page.waitForTimeout(3500); // as long as it waits before somebody is gone
+	await expect(line(page)).toContainText('Here: Ann, Ben');
+	await ben.close();
+	await expect(line(page)).toContainText(/Here: Ann End$/, { timeout: 8000 });
+	await ben.context().close();
 });

@@ -94,7 +94,7 @@
 		{:else if problem}
 			<span class="grow skip">{next ? `${next.item.name}: ` : ''}{problem}</span>
 		{:else if s}
-			<span class="grow">{s.you ? 'You lead, from another screen' : `Following ${s.leader}`} <span class="muted">· {s.rated} of {s.members} have rated</span></span>
+			<span class="grow">{s.you ? 'You lead, from another screen' : `Following ${s.leader}`} <span class="muted">· {s.rated} of {s.members} have rated</span>{#if together.here.length}<span class="cut here muted">Here: {together.here.join(', ')}</span>{/if}</span>
 		{:else}
 			<span class="grow">It has ended. If somebody starts again, it goes on here.</span>
 			<a class="button" href="/">Home</a>
@@ -119,5 +119,6 @@
 {/if}
 
 <style>
+	.here { display: block; }
 	.strip { border-left: 4px solid var(--accent); padding-left: 0.6rem; min-height: var(--tap); }
 </style>

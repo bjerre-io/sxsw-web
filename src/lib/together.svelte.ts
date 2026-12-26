@@ -25,6 +25,9 @@ export class Together {
 	 * has come along. */
 	gone: Session | null = $state.raw(null);
 
+	/** Who of the crew has the app open, as they are called there; empty: not known. */
+	here: string[] = $state.raw([]);
+
 	#every: () => number;
 	#timer: ReturnType<typeof setTimeout> | undefined;
 	#on = false;
@@ -40,8 +43,13 @@ export class Together {
 	#latest = 0; // the last ask that has its answer: one asked before it says nothing new
 	#live = new Live(
 		(what) => (what === 'tv' ? remote.glance() : this.ask()),
-		() => this.ask()
+		() => {
+			if (!this.#live.up) this.#who([]);
+			this.ask();
+		},
+		(names) => this.#who(names)
 	);
+	#going: ReturnType<typeof setTimeout> | undefined;
 
 	constructor(every: () => number, session?: Session | null) {
 		this.#every = every;
@@ -65,10 +73,18 @@ export class Together {
 		return () => {
 			this.#on = false;
 			this.#live.stop();
+			clearTimeout(this.#going);
 			this.#wake?.();
 			clearTimeout(this.#timer);
 			document.removeEventListener('visibilitychange', seen);
 		};
+	}
+
+	/** Somebody who goes from page to page is gone for a moment only: not shown. */
+	#who(names: string[]) {
+		clearTimeout(this.#going);
+		if (this.here.every((n) => names.includes(n))) this.here = names;
+		else this.#going = setTimeout(() => (this.here = names), 3000);
 	}
 
 	/** Asks as soon as it would without the room: something failed, and is tried again when the answer comes. */

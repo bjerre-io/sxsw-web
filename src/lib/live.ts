@@ -8,16 +8,18 @@ export class Live {
 	up = false;
 	#heard: (what: string) => void;
 	#turned: () => void;
+	#here: (names: string[]) => void;
 	#socket: WebSocket | undefined;
 	#wanted = false;
 	#tries = 0;
 	#next: ReturnType<typeof setTimeout> | undefined; // the next ping, or attempt
 	#late: ReturnType<typeof setTimeout> | undefined;
 
-	/** heard: something changed. turned: it is up now, or no longer. */
-	constructor(heard: (what: string) => void, turned: () => void) {
+	/** heard: something changed. turned: it is up now, or no longer. here: who of the crew is. */
+	constructor(heard: (what: string) => void, turned: () => void, here: (names: string[]) => void = () => {}) {
 		this.#heard = heard;
 		this.#turned = turned;
+		this.#here = here;
 	}
 
 	start() {
@@ -71,8 +73,9 @@ export class Live {
 			this.#tries = 0; // it works, and not only the connecting
 			if (e.data === 'pong') return;
 			try {
-				const { changed } = JSON.parse(e.data);
-				if (changed === 'connection') lost(); // over: another one, if the person may
+				const { changed, here } = JSON.parse(e.data);
+				if (here) this.#here(here);
+				else if (changed === 'connection') lost(); // over: another one, if the person may
 				else this.#heard(changed);
 			} catch {
 				// not for this version of the app

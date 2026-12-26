@@ -22,7 +22,7 @@
 			<span class="grow cut">Now playing: <strong>{s.item.name}</strong></span>
 			<button class="primary" onclick={goOn}>Go on</button>
 		{:else if s.you}
-			<span class="grow">{#if here}<strong>You lead.</strong>{:else}<span class="cut">You lead: <strong>{s.item.name}</strong></span>{/if} <span class="muted">{s.rated} of {s.members} have rated</span></span>
+			<span class="grow">{#if here}<strong>You lead.</strong>{:else}<span class="cut">You lead: <strong>{s.item.name}</strong></span>{/if} <span class="muted">{s.rated} of {s.members} have rated</span>{#if together.here.length}<span class="cut muted">Here: {together.here.join(', ')}</span>{/if}</span>
 			<button onclick={end}>End</button>
 		{:else}
 			<span class="grow"><span class="cut">Now playing: <strong>{s.item.name}</strong></span> <span class="muted">{s.leader} leads</span></span>
